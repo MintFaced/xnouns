@@ -1,0 +1,24 @@
+{
+  "name": "xnouns",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/check-dist.mjs",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "shots": "node scripts/shots.mjs"
+  },
+  "dependencies": {
+    "@fontsource/londrina-solid": "^5.3.1",
+    "@fontsource/vt323": "^5.3.1",
+    "viem": "^2.58.10"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "playwright": "^1.65.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.1"
+  }
+}

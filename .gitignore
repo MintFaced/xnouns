@@ -1,0 +1,14 @@
+node_modules
+dist
+.vercel
+.env
+.env.*
+!.env.example
+*.log
+!tests/fork.log
+.DS_Store
+# Ryan's directive and the design inputs stay local
+XNOUNS-BUILD.md
+xnouns-build.zip
+reference/
+screenshots/

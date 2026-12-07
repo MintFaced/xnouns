@@ -36,7 +36,23 @@ function vercelApi(): Plugin {
   }
 }
 
+// Preload the two faces the first screen needs (wordmark and body), once they have hashed names.
+function preloadFonts(): Plugin {
+  return {
+    name: 'preload-fonts',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, ctx) {
+        if (!ctx.bundle) return
+        return Object.keys(ctx.bundle)
+          .filter((f) => /(londrina-solid-latin-900|vt323-latin-400)-normal-[\w-]+\.woff2$/.test(f))
+          .map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `/${f}`, crossorigin: '' }, injectTo: 'head' as const }))
+      },
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [vercelApi()],
+  plugins: [vercelApi(), preloadFonts()],
   build: { target: 'es2022', assetsInlineLimit: 0 },
 })

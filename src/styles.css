@@ -89,6 +89,19 @@ body{margin:0;background:#050505}a{color:#00f0ff}a:hover{color:#ffe600}
 .pl-c,.pl-c:hover{color:#444;text-decoration:none}
 .pl-c:hover,.pl-c:focus-visible{text-decoration:underline}
 .xmox-n{margin:18px 0 0;color:#b8b8b8}
+.sig{background:#050505 center/contain no-repeat}
+/* Rarity: an arcade power meter in the work's own colour (--c). Segments step up in height and brightness.
+   Seen once, the lit ones charge up 70ms apart and the top one blinks slowly. Reduced motion: shown lit, still. */
+.pow{display:flex;flex-direction:column;gap:6px;color:var(--c,#00f0ff);font-family:'VT323',ui-monospace,monospace}
+.pow-row{display:flex;align-items:flex-end;gap:12px}
+.segs{flex:1;display:grid;grid-template-columns:repeat(10,1fr);align-items:end;gap:4px;height:34px;padding:4px;border:2px solid var(--c,#00f0ff);box-shadow:0 0 10px color-mix(in srgb,var(--c,#00f0ff) 35%,transparent)}
+.seg{height:calc(40% + var(--i) * 6.6%);background:#1c1c1c}
+.seg.on{background:color-mix(in srgb,var(--c,#00f0ff) calc(55% + var(--i) * 5%),#050505);box-shadow:0 0 6px color-mix(in srgb,var(--c,#00f0ff) 60%,transparent)}
+.pow.go .seg.on{animation:charge .07s steps(1) calc(var(--i) * 70ms) backwards}
+.pow.go .seg.top{animation:charge .07s steps(1) calc(var(--i) * 70ms) backwards,blink 1.2s steps(1) calc(var(--i) * 70ms + .6s) infinite}
+@keyframes charge{from{background:#1c1c1c;box-shadow:none}}
+.pow-lv{font-size:30px;line-height:1;letter-spacing:2px;white-space:nowrap}
+.pow-t{margin:0;font-size:20px;letter-spacing:1px}
 
 .wallsec{padding:72px 4vw;display:flex;flex-direction:column;align-items:center;gap:18px;background-color:#0a0a0a}
 .wall-h{margin:0;font-family:'Londrina Solid',sans-serif;font-weight:900;font-size:clamp(80px,13vw,190px);line-height:.85;color:#ffe600}

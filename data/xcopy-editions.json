@@ -1,0 +1,314 @@
+{
+ "about": "XCOPY editions with an unambiguous edition size, read from xcopy.art on 2026-12-09: every work page showing \"1 of N\", the collection pages xcopy.art calls \"an edition work\", and DAMAGER (33). Collections of unique works are left out because \"N works\" there is not an edition size. Used for the XMOX rarity line: refresh by hand when XCOPY releases more.",
+ "snapshot": "2026-12-09",
+ "editions": [
+  {
+   "title": "'SPECIAL OPERATION'",
+   "series": "SUPERRARE",
+   "edition": 1,
+   "year": "2022",
+   "source": "https://xcopy.art/works/special-operation"
+  },
+  {
+   "title": "AISLE 5 WORMHOLE",
+   "series": "SUPERRARE",
+   "edition": 1,
+   "year": "2023",
+   "source": "https://xcopy.art/works/aisle-5-wormhole"
+  },
+  {
+   "title": "CLUTCHES",
+   "series": "SUPERRARE",
+   "edition": 1,
+   "year": "2023",
+   "source": "https://xcopy.art/works/clutches"
+  },
+  {
+   "title": "DECAY",
+   "series": "SUPERRARE",
+   "edition": 1,
+   "year": "2021",
+   "source": "https://xcopy.art/works/decay"
+  },
+  {
+   "title": "God is typing...",
+   "series": "SUPERRARE",
+   "edition": 1,
+   "year": "2022",
+   "source": "https://xcopy.art/works/god-is-typing"
+  },
+  {
+   "title": "LA WHENEVER",
+   "series": "SUPERRARE",
+   "edition": 1,
+   "year": "2023",
+   "source": "https://xcopy.art/works/la-whenever"
+  },
+  {
+   "title": "LUXURY MICROWAVE MASH",
+   "series": "SUPERRARE",
+   "edition": 1,
+   "year": "2023",
+   "source": "https://xcopy.art/works/luxury-microwave-mash"
+  },
+  {
+   "title": "MESCO TETRO",
+   "series": "SUPERRARE",
+   "edition": 1,
+   "year": "2023",
+   "source": "https://xcopy.art/works/mesco-tetro"
+  },
+  {
+   "title": "O B E D I E N T",
+   "series": "SUPERRARE",
+   "edition": 1,
+   "year": "2019",
+   "source": "https://xcopy.art/works/o-b-e-d-i-e-n-t"
+  },
+  {
+   "title": "Right-click and Save As guy",
+   "series": "SUPERRARE",
+   "edition": 1,
+   "year": "2018",
+   "source": "https://xcopy.art/works/right-click-and-save-as-guy"
+  },
+  {
+   "title": "SERFIE",
+   "series": "FIELDS",
+   "edition": 1,
+   "year": "2026",
+   "source": "https://xcopy.art/works/serfie"
+  },
+  {
+   "title": "THE FUD",
+   "series": "SUPERRARE",
+   "edition": 1,
+   "year": "2022",
+   "source": "https://xcopy.art/works/the-fud"
+  },
+  {
+   "title": "Dust",
+   "series": "RARIBLE",
+   "edition": 5,
+   "year": "2020",
+   "source": "https://xcopy.art/works/dust"
+  },
+  {
+   "title": "InstaBags",
+   "series": "RARIBLE",
+   "edition": 10,
+   "year": "2020",
+   "source": "https://xcopy.art/works/instabags"
+  },
+  {
+   "title": "E X P O S U R E",
+   "series": "KNOWNORIGIN",
+   "edition": 25,
+   "year": "2020",
+   "source": "https://xcopy.art/works/e-x-p-o-s-u-r-e"
+  },
+  {
+   "title": "DAMAGER",
+   "series": "MAX PAIN AND FRENS",
+   "edition": 33,
+   "year": "2022",
+   "source": "https://xcopy.art/works/damager"
+  },
+  {
+   "title": "PROTO-SHADY",
+   "series": "GRIFT SZN",
+   "edition": 33,
+   "year": "2023",
+   "source": "https://xcopy.art/works/proto-shady"
+  },
+  {
+   "title": "REACHBACK",
+   "series": "TRAITORS REDEMPTION",
+   "edition": 34,
+   "year": "2022",
+   "source": "https://xcopy.art/works/reachback"
+  },
+  {
+   "title": "STEADY",
+   "series": "Noble Gallery",
+   "edition": 38,
+   "year": "2022",
+   "source": "https://xcopy.art/works/steady-xcopy-2"
+  },
+  {
+   "title": "ALGO BRO",
+   "series": "FRESH HELL",
+   "edition": 42,
+   "year": "2023",
+   "source": "https://xcopy.art/works/algo-bro"
+  },
+  {
+   "title": "CAGE-0",
+   "series": "FRESH HELL",
+   "edition": 42,
+   "year": "2025",
+   "source": "https://xcopy.art/works/cage-0"
+  },
+  {
+   "title": "EMPIRE THINGS",
+   "series": "FRESH HELL",
+   "edition": 42,
+   "year": "2025",
+   "source": "https://xcopy.art/works/empire-things"
+  },
+  {
+   "title": "INTRODUCING: KILL YOUR CUSTOMER",
+   "series": "FRESH HELL",
+   "edition": 42,
+   "year": "2026",
+   "source": "https://xcopy.art/works/introducing-kill-your-customer"
+  },
+  {
+   "title": "LAWS_INNIT",
+   "series": "FRESH HELL",
+   "edition": 42,
+   "year": "2025",
+   "source": "https://xcopy.art/works/laws_innit"
+  },
+  {
+   "title": "POSH DOG SHIT, FOOD BANKS AND RAGE ROVERS",
+   "series": "FRESH HELL",
+   "edition": 42,
+   "year": "2025",
+   "source": "https://xcopy.art/works/posh-dog-shit-food-banks-and-rage-rovers"
+  },
+  {
+   "title": "REMOTE SESSION",
+   "series": "FRESH HELL",
+   "edition": 42,
+   "year": "2026",
+   "source": "https://xcopy.art/works/remote-session"
+  },
+  {
+   "title": "SIMULACRUM",
+   "series": "FRESH HELL",
+   "edition": 42,
+   "year": "2023",
+   "source": "https://xcopy.art/works/simulacrum"
+  },
+  {
+   "title": "PROTO-WRETCH",
+   "series": "GRIFT SZN",
+   "edition": 66,
+   "year": "2023",
+   "source": "https://xcopy.art/works/proto-wretch"
+  },
+  {
+   "title": "PROTO-GOUGE",
+   "series": "GRIFT SZN",
+   "edition": 99,
+   "year": "2023",
+   "source": "https://xcopy.art/works/proto-gouge"
+  },
+  {
+   "title": "HEAVY",
+   "series": "DAMAGE CONTROL",
+   "edition": 125,
+   "year": "2024",
+   "source": "https://xcopy.art/works/heavy"
+  },
+  {
+   "title": "SH_MASH_MA",
+   "series": "DAMAGE CONTROL",
+   "edition": 125,
+   "year": "2024",
+   "source": "https://xcopy.art/works/sh_mash_ma"
+  },
+  {
+   "title": "BOT_ROT",
+   "series": "DAMAGE CONTROL",
+   "edition": 126,
+   "year": "2024",
+   "source": "https://xcopy.art/works/bot_rot"
+  },
+  {
+   "title": "CHURN",
+   "series": "DAMAGE CONTROL",
+   "edition": 159,
+   "year": "2024",
+   "source": "https://xcopy.art/works/churn"
+  },
+  {
+   "title": "REIGN",
+   "series": "DAMAGE CONTROL",
+   "edition": 175,
+   "year": "2024",
+   "source": "https://xcopy.art/works/reign"
+  },
+  {
+   "title": "SAINT_LESS (Waves)",
+   "series": "NFT BOXES: SCHEMES",
+   "edition": 200,
+   "year": "2021",
+   "source": "https://xcopy.art/works/saint_less-waves_collection"
+  },
+  {
+   "title": "XOMBO",
+   "series": "DAMAGE CONTROL",
+   "edition": 202,
+   "year": "2024",
+   "source": "https://xcopy.art/works/xombo"
+  },
+  {
+   "title": "Guzzler",
+   "series": "TRAITORS",
+   "edition": 206,
+   "year": "2021",
+   "source": "https://xcopy.art/works/guzzler"
+  },
+  {
+   "title": "BANG_BANG",
+   "series": "DAMAGE CONTROL",
+   "edition": 249,
+   "year": "2024",
+   "source": "https://xcopy.art/works/bang-bang"
+  },
+  {
+   "title": "CRAWLER",
+   "series": "DAMAGE CONTROL",
+   "edition": 272,
+   "year": "2024",
+   "source": "https://xcopy.art/works/crawler"
+  },
+  {
+   "title": "SIDEWAYZ",
+   "series": "DAMAGE CONTROL",
+   "edition": 364,
+   "year": "2024",
+   "source": "https://xcopy.art/works/sidewayz"
+  },
+  {
+   "title": "EXIT STRATEGY",
+   "series": "The Memes by 6529",
+   "edition": 420,
+   "year": "2022",
+   "source": "https://xcopy.art/works/exit-strategy"
+  },
+  {
+   "title": "OBLIVION",
+   "series": "DAMAGE CONTROL",
+   "edition": 425,
+   "year": "2023",
+   "source": "https://xcopy.art/works/oblivion"
+  },
+  {
+   "title": "Afterburn",
+   "series": "TRAITORS",
+   "edition": 594,
+   "year": "2021",
+   "source": "https://xcopy.art/works/afterburn"
+  },
+  {
+   "title": "MAX PAIN",
+   "series": "MAX PAIN AND FRENS",
+   "edition": 4849,
+   "year": "2022",
+   "source": "https://xcopy.art/works/max-pain"
+  }
+ ]
+}

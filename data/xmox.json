@@ -1,0 +1,30 @@
+[
+ {
+  "contract": "0x3e34ff1790bf0a13efd7d77e75870cb525687338",
+  "collection": "DAMAGE CONTROL"
+ },
+ {
+  "contract": "0x3e34ff1790bf0a13efd7d77e75870cb525687338",
+  "tokenId": "8",
+  "title": "BOT_ROT",
+  "year": "2024",
+  "editionSize": 126,
+  "acquired": "2025-11-03",
+  "price": "1.42",
+  "priceTx": "0xe85603aebd9be1efe19bf93616d1e9b9639d2e572a106f8942cbed38e943ebd7",
+  "colour": "#39ff14"
+ },
+ {
+  "contract": "0x3696cd00618a08c8793208385ae526677c889d4a",
+  "tokenId": "170000300007",
+  "title": "DAMAGER",
+  "collection": "MAX PAIN AND FRENS",
+  "year": "2022",
+  "edition": "#7 OF 33",
+  "editionSize": 33,
+  "acquired": "2023-03-14",
+  "price": "13",
+  "priceTx": "0x6039d7ad584ce81e953ee1f902a75c5a0e687605ae5b25f4fff0f5ca8ee6dfaa",
+  "colour": "#ff2bd6"
+ }
+]

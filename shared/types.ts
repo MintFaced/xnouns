@@ -48,15 +48,28 @@ export interface XmoxWork {
   title: string
   artist: 'XCOPY'
   year: string
+  /** "1 OF 126", "#7 OF 33", "1/1". */
   edition: string
   contract: string
   tokenId: string
   standard: 'ERC721' | 'ERC1155'
   image: string | null
+  /** Small static frame shown behind the image while a big GIF loads. */
+  poster: string | null
   video: string | null
   etherscan: string
   width?: number
   height?: number
+  collection: string | null
+  editionSize: number | null
+  /** When it reached the treasury, YYYY-MM-DD. */
+  acquired: string | null
+  /** What the DAO paid, in ETH. */
+  price: string | null
+  /** The artwork's own colour, for its rarity bar. */
+  colour: string
+  /** pct: share of other XCOPY editions that are bigger. level: 1 to 10. of: how many it was compared with. */
+  rarity: { pct: number; level: number; of: number } | null
 }
 
 export interface XmoxResponse {

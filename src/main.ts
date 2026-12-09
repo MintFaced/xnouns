@@ -8,6 +8,7 @@ import { initWalletMenu } from './wallet'
 import { startLive } from './live'
 import { initWall } from './wall'
 import { initXmox } from './xmox'
+import { initWiring } from './wiring'
 
 buildBanner()
 initXray()
@@ -15,3 +16,4 @@ initWalletMenu()
 startLive()
 initWall()
 void initXmox()
+initWiring()

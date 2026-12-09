@@ -22,8 +22,9 @@ interface GateEntry {
 const ENTRIES: GateEntry[] = (gate as GateEntry[]).map((e) => ({ ...e, contract: e.contract.toLowerCase() }))
 const CONTRACTS = [...new Set(ENTRIES.map((e) => e.contract))]
 const DEFAULT_COLOUR = '#00f0ff'
-// A new deploy with a different gate or catalogue gets a fresh cache entry.
-const KEY = `xn:xmox:v2:${hash(JSON.stringify(gate) + catalog.snapshot + catalog.editions.length)}`
+// Bump SHAPE when the response changes; a different gate or catalogue also gets a fresh cache entry.
+const SHAPE = 3
+const KEY = `xn:xmox:v${SHAPE}:${hash(JSON.stringify(gate) + catalog.snapshot + catalog.editions.length)}`
 const FRESH_MS = 3_600_000
 
 /** The contract-wide entry with the token's own entry on top. Null when the work isn't let in. */
@@ -42,6 +43,14 @@ export function rarity(editionSize: number, title: string): XmoxWork['rarity'] {
   if (!others.length || editionSize < 1) return null
   const pct = Math.round((others.filter((w) => w.edition > editionSize).length / others.length) * 100)
   return { pct, level: Math.max(1, Math.round(pct / 10)), of: others.length }
+}
+
+/** Place among its own collection's editions on xcopy.art; ties share a place, so two at 125 put 126 third. */
+export function collectionRank(editionSize: number, collection: string | null): XmoxWork['rank'] {
+  if (!collection) return null
+  const set = catalog.editions.filter((w) => w.series?.toUpperCase() === collection.toUpperCase())
+  if (set.length < 3) return null
+  return { rank: 1 + set.filter((w) => w.edition < editionSize).length, of: set.length, collection: collection.toUpperCase() }
 }
 
 let memo: { at: number; body: XmoxResponse } | null = null
@@ -112,6 +121,7 @@ async function toWork(n: OwnedNft, g: GateEntry, id: string, arrival: Arrival | 
     price: g.price ?? null,
     colour: g.colour ?? DEFAULT_COLOUR,
     rarity: editionSize ? rarity(editionSize, title) : null,
+    rank: editionSize ? collectionRank(editionSize, g.collection ?? null) : null,
     sortKey: arrival?.at ?? acquired ?? '9999',
   }
 }

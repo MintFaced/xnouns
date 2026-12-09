@@ -112,9 +112,14 @@ body{margin:0;background:#050505}a{color:#00f0ff}a:hover{color:#ffe600}
 .readout a:hover{color:#ffe600}
 .tiles{width:100%;max-width:1180px;display:grid;grid-template-columns:repeat(auto-fill,minmax(24px,1fr));gap:2px}
 
-.wiring{padding:72px 4vw;display:flex;flex-direction:column;align-items:center;gap:22px}
-.wiring h2{margin:0;font-family:'Londrina Solid',sans-serif;font-weight:900;font-size:clamp(64px,9vw,130px);line-height:.9;color:#00f0ff}
-.wires{width:100%;max-width:980px;display:flex;flex-direction:column;gap:10px}
+/* The contracts live in a toggle at the end of the footer: a yellow + that turns to × when open. */
+.wiring{width:100%;max-width:980px;display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:8px}
+.wiring>summary{list-style:none;box-sizing:border-box;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;border:1px solid #333;color:#ffe600;font-family:'VT323',ui-monospace,monospace;font-size:34px;line-height:1;cursor:pointer;user-select:none}
+.wiring>summary::-webkit-details-marker{display:none}
+.wiring>summary::marker{content:''}
+.tg::before{content:'+'}
+.wiring[open] .tg::before{content:'×'}
+.wires{width:100%;display:flex;flex-direction:column;gap:10px;text-align:left}
 .wire,.wire:hover{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;padding:14px 18px;border:2px solid #333;background:#0b0b0b;color:#f2f2f2;text-decoration:none;font-size:24px}
 .wk{color:#ffe600}.wa{overflow-wrap:anywhere}
 

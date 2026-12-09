@@ -91,24 +91,30 @@ async function toBlob(id: string, src: Art): Promise<Art | null> {
   return { image, ghost }
 }
 
-async function copy(base: string, url: string): Promise<string> {
-  const { bytes, type } = await download(url)
-  const ext = ({ 'image/svg+xml': 'svg', 'image/jpeg': 'jpg' } as Record<string, string>)[type] ?? type.slice(6)
+const copy = (base: string, url: string) => copyToBlob(base, url)
+
+/**
+ * Downloads an image (or video) once and stores it in Vercel Blob at `${base}.${ext}`, publicly
+ * cached for a year. Returns the Blob URL. Used for XNoun art and for the XMOX works.
+ */
+export async function copyToBlob(base: string, url: string, opts: { timeoutMs?: number; video?: boolean } = {}): Promise<string> {
+  const { bytes, type } = await download(url, opts.timeoutMs ?? 8_000, opts.video ?? false)
+  const ext = ({ 'image/svg+xml': 'svg', 'image/jpeg': 'jpg', 'video/quicktime': 'mov' } as Record<string, string>)[type] ?? type.split('/')[1]
   const r = await put(`${base}.${ext}`, bytes, {
     access: 'public', contentType: type, addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 31_536_000,
   })
   return r.url
 }
 
-async function download(url: string): Promise<{ bytes: Buffer; type: string }> {
+async function download(url: string, timeoutMs: number, video: boolean): Promise<{ bytes: Buffer; type: string }> {
   const { bytes, type } = url.startsWith('data:')
     ? decodeDataUri(url)
-    : await fetch(url, { signal: AbortSignal.timeout(8_000), headers: { accept: 'image/webp,image/png,image/*' } }).then(async (r) => {
-      if (!r.ok) throw new Error(`renderer ${r.status}`)
+    : await fetch(url, { signal: AbortSignal.timeout(timeoutMs), headers: { accept: video ? 'video/*,image/*' : 'image/webp,image/png,image/*' } }).then(async (r) => {
+      if (!r.ok) throw new Error(`download ${r.status}`)
       return { bytes: Buffer.from(await r.arrayBuffer()), type: (r.headers.get('content-type') || '').split(';')[0].trim() }
     })
-  if (!/^image\/[\w.+-]+$/.test(type)) throw new Error(`not an image: ${type}`)
-  if (bytes.length < 64) throw new Error(`image too small: ${bytes.length}B`)
+  if (!(video ? /^(image|video)\/[\w.+-]+$/ : /^image\/[\w.+-]+$/).test(type)) throw new Error(`not ${video ? 'media' : 'an image'}: ${type}`)
+  if (bytes.length < 64) throw new Error(`file too small: ${bytes.length}B`)
   return { bytes, type }
 }
 

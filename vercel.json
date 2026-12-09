@@ -9,6 +9,9 @@
     },
     "api/cron/daily.ts": {
       "maxDuration": 300
+    },
+    "api/xmox.ts": {
+      "maxDuration": 120
     }
   },
   "crons": [

@@ -11,8 +11,9 @@ import catalog from '../data/xcopy-editions.json' with { type: 'json' }
 import { etherscanNft, TREASURY } from '../shared/chain.js'
 import type { XmoxResponse, XmoxWork } from '../shared/types.js'
 import { arrivals, nftsForOwner, type Arrival, type OwnedNft } from './alchemy.js'
+import { copyToBlob } from './art.js'
 import { kvGet, kvSet } from './redis.js'
-import { rpc, within } from './rpc.js'
+import { forkMode, rpc, within } from './rpc.js'
 
 interface GateEntry {
   contract: string; tokenId?: string; title?: string; collection?: string; year?: string; edition?: string
@@ -23,7 +24,7 @@ const ENTRIES: GateEntry[] = (gate as GateEntry[]).map((e) => ({ ...e, contract:
 const CONTRACTS = [...new Set(ENTRIES.map((e) => e.contract))]
 const DEFAULT_COLOUR = '#00f0ff'
 // Bump SHAPE when the response changes; a different gate or catalogue also gets a fresh cache entry.
-const SHAPE = 5
+const SHAPE = 6
 const KEY = `xn:xmox:v${SHAPE}:${hash(JSON.stringify(gate) + catalog.snapshot + catalog.editions.length)}`
 const FRESH_MS = 3_600_000
 
@@ -77,7 +78,10 @@ async function build(): Promise<XmoxResponse> {
   } catch (e) {
     console.error('xmox arrivals', e) // fall back to the curated dates
   }
-  const works = await Promise.all(shown.map(({ n, g, id }) => toWork(n, g, id, arrived.get(`${g.contract}:${id}`))))
+  const works = await Promise.all(shown.map(async ({ n, g, id }) => {
+    const w = await toWork(n, g, id, arrived.get(`${g.contract}:${id}`))
+    return { ...w, ...(await blobMedia(w)) }
+  }))
   works.sort((a, b) => (a.sortKey < b.sortKey ? -1 : a.sortKey > b.sortKey ? 1 : 0))
   return { count: works.length, works: works.map(({ sortKey: _, ...w }, i) => ({ ...w, n: `XMOX/${String(i + 1).padStart(3, '0')}` })) }
 }
@@ -114,6 +118,32 @@ async function toWork(n: OwnedNft, g: GateEntry, id: string, arrival: Arrival | 
     colour: g.colour ?? DEFAULT_COLOUR,
     rarity: editionSize ? rarity(editionSize, title) : null,
     sortKey: arrival?.at ?? acquired ?? '9999',
+  }
+}
+
+// The works' media, copied to Blob the first time each is seen, so the browser never asks Alchemy for
+// anything. Index in Redis `xn:xmoxart:v1:{contract}:{id}`, keyed to the source image so a changed
+// source is copied again. If a copy fails the Alchemy URLs are served and the copy is retried later.
+interface Media { image: string | null; poster: string | null; video: string | null }
+async function blobMedia(w: XmoxWork): Promise<Media> {
+  const src: Media = { image: w.image, poster: w.poster, video: w.video }
+  const key = `xn:xmoxart:v1:${w.contract}:${w.tokenId}`
+  const hit = await kvGet<Media & { from: string | null }>(key)
+  if (hit && hit.from === w.image) return { image: hit.image, poster: hit.poster, video: hit.video }
+  if (!process.env.BLOB_READ_WRITE_TOKEN || forkMode()) return src
+  try {
+    const base = `xmox/${w.contract}-${w.tokenId}`
+    const [image, poster, video] = await Promise.all([
+      w.image ? copyToBlob(base, w.image, { timeoutMs: 60_000 }) : null,
+      w.poster ? copyToBlob(`${base}-still`, w.poster, { timeoutMs: 30_000 }) : null,
+      w.video ? copyToBlob(`${base}-video`, w.video, { timeoutMs: 120_000, video: true }) : null,
+    ])
+    const media = { image, poster, video }
+    await kvSet(key, { ...media, from: w.image })
+    return media
+  } catch (e) {
+    console.error('xmox media copy', w.contract, w.tokenId, e)
+    return src
   }
 }
 

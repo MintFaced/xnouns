@@ -12,7 +12,11 @@
     "test:live": "node scripts/test-live.mjs",
     "test:fork": "node scripts/fork-test.mjs",
     "wall:build": "node scripts/wall-build.mjs",
-    "check:holders": "node scripts/check-holders.mjs"
+    "check:holders": "node scripts/check-holders.mjs",
+    "icons": "node scripts/make-icons.mjs",
+    "a11y": "node scripts/a11y.mjs",
+    "check:motion": "node scripts/check-motion.mjs",
+    "flash:audit": "node scripts/flash-audit.mjs"
   },
   "dependencies": {
     "@fontsource/londrina-solid": "^5.3.1",
@@ -23,6 +27,8 @@
     "viem": "^2.58.10"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^26.6.11",
     "playwright": "^1.65.2",
     "typescript": "^6.0.3",

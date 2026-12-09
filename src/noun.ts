@@ -17,6 +17,7 @@ export function renderNoun(image: string | null, ghost: string | null, tokenId: 
   if (!image) return box.replaceChildren()
   const base = img(image, ghost ? '' : `XNOUN ${tokenId}`)
   base.fetchPriority = 'high'
+  base.decoding = 'auto' // the largest paint on phones: don't ask for it to be decoded off to the side
   if (ghost) box.replaceChildren(base, tint(ghost, 'tm', 'gr'), tint(ghost, 'tc', 'gb'), img(ghost, `XNOUN ${tokenId}`))
   else box.replaceChildren(base, tint(image, 'lm', 'gr'), tint(image, 'lc', 'gb'))
 }

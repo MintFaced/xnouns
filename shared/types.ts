@@ -66,8 +66,6 @@ export interface XmoxWork {
   editionSize: number | null
   /** When it reached the treasury, YYYY-MM-DD. */
   acquired: string | null
-  /** What the DAO paid, in ETH. */
-  price: string | null
   /** The artwork's own colour, for its rarity bar. */
   colour: string
   /** pct: share of other XCOPY editions that are bigger. level: 1 to 10. of: how many it was compared with. */

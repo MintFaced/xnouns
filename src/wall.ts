@@ -1,6 +1,6 @@
 import type { StateResponse, WallResponse } from '../shared/types'
 import { DAO_URL } from '../shared/chain'
-import { $, api, fillNumbers, h } from './dom'
+import { $, api, fillNumbers, h, whenNear } from './dom'
 
 const P = ['#ff2bd6', '#00f0ff', '#ffe600', '#39ff14', '#ff2a2a', '#7b5cff', '#ff8a00', '#f2f2f2']
 const NOUN_URL = `${DAO_URL}/`
@@ -106,5 +106,6 @@ export function initWall() {
     pending = a.settled ? null : { id: a.tokenId, image: a.image }
     placePending()
   })
-  void loadWall()
+  // The wall is far below the fold: fetch it when it's near, not alongside the hero.
+  whenNear($('wall'), () => void loadWall())
 }

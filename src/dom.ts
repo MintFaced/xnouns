@@ -27,3 +27,17 @@ export async function api<T>(path: string, extra: Record<string, string> = {}): 
   if (!r.ok) throw new Error(`${path} ${r.status}`)
   return r.json() as Promise<T>
 }
+
+/**
+ * Runs fn once, when el comes within `margin` of the viewport or `fallbackMs` after the page has
+ * loaded, whichever is first. Keeps below-the-fold data off the network while the hero loads.
+ */
+export function whenNear(el: Element, fn: () => void, margin = '1200px', fallbackMs = 3000) {
+  let done = false
+  const run = () => { if (done) return; done = true; io.disconnect(); fn() }
+  const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) run() }, { rootMargin: `${margin} 0px` })
+  io.observe(el)
+  const later = () => setTimeout(run, fallbackMs)
+  if (document.readyState === 'complete') later()
+  else window.addEventListener('load', later, { once: true })
+}

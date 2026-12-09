@@ -4,8 +4,8 @@
 // acquired?, price?, priceTx?, colour?, hide? }. An entry without tokenId lets in every token of that
 // contract (so future DAMAGE CONTROL works appear by themselves); an entry with tokenId lets in only
 // that token and its fields override the contract's. Accession numbers follow arrival at the treasury,
-// oldest first. Price is curated: the DAO bought through funded wallets, so it can't be read off the
-// arrival transfer (priceTx records the purchase it came from).
+// oldest first. price and priceTx in the data record what the DAO paid and the purchase it came from;
+// they are not shown.
 import gate from '../data/xmox.json' with { type: 'json' }
 import catalog from '../data/xcopy-editions.json' with { type: 'json' }
 import { etherscanNft, TREASURY } from '../shared/chain.js'
@@ -23,7 +23,7 @@ const ENTRIES: GateEntry[] = (gate as GateEntry[]).map((e) => ({ ...e, contract:
 const CONTRACTS = [...new Set(ENTRIES.map((e) => e.contract))]
 const DEFAULT_COLOUR = '#00f0ff'
 // Bump SHAPE when the response changes; a different gate or catalogue also gets a fresh cache entry.
-const SHAPE = 4
+const SHAPE = 5
 const KEY = `xn:xmox:v${SHAPE}:${hash(JSON.stringify(gate) + catalog.snapshot + catalog.editions.length)}`
 const FRESH_MS = 3_600_000
 
@@ -111,7 +111,6 @@ async function toWork(n: OwnedNft, g: GateEntry, id: string, arrival: Arrival | 
     collection: g.collection ?? null,
     editionSize,
     acquired,
-    price: g.price ?? null,
     colour: g.colour ?? DEFAULT_COLOUR,
     rarity: editionSize ? rarity(editionSize, title) : null,
     sortKey: arrival?.at ?? acquired ?? '9999',

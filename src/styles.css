@@ -88,7 +88,6 @@ body{margin:0;background:#050505}a{color:#00f0ff}a:hover{color:#ffe600}
 .pl-t{font-family:'Londrina Solid',sans-serif;font-size:24px}
 .pl-c,.pl-c:hover{color:#444;text-decoration:none}
 .pl-c:hover,.pl-c:focus-visible{text-decoration:underline}
-.xmox-n{margin:18px 0 0;color:#b8b8b8}
 .sig{background:#050505 center/contain no-repeat}
 /* Rarity: an arcade power meter in the work's own colour (--c). Segments step up in height and brightness.
    Seen once, the lit ones charge up 70ms apart and the top one blinks slowly. Reduced motion: shown lit, still. */

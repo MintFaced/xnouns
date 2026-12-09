@@ -1,14 +1,17 @@
 import type { XmoxResponse, XmoxWork } from '../shared/types'
 import { short } from '../shared/format'
-import { $, api, h, reducedMotion } from './dom'
+import { $, api, h, reducedMotion, whenNear } from './dom'
 
-export async function initXmox() {
+export function initXmox() {
+  whenNear($('xmox'), () => void loadXmox())
+}
+
+async function loadXmox() {
   try {
     const x = await api<XmoxResponse>('/api/xmox')
     const vits = $('vits')
     vits.style.setProperty('--n', String(Math.max(1, x.works.length)))
     vits.replaceChildren(...x.works.map(vitrine))
-    $('xmoxn').textContent = `${x.count} WORKS. NONE FOR SALE. NONE LEAVING.`
   } catch (e) {
     console.error(e)
   }
@@ -38,7 +41,8 @@ function vitrine(w: XmoxWork): HTMLElement {
   // A big GIF takes a while: its small still frame holds the space until it plays.
   if (w.poster) sig.style.backgroundImage = `url("${w.poster}")`
   const wd = String(w.width ?? 600), ht = String(w.height ?? 600)
-  if (w.video && !reducedMotion()) {
+  // The artworks play as XCOPY made them, reduced motion or not (Ryan, 2026-12-09).
+  if (w.video) {
     const v = h('video', { muted: '', loop: '', playsinline: '', autoplay: '', preload: 'none', width: wd, height: ht })
     v.muted = true
     if (w.image) v.poster = w.image
@@ -54,7 +58,7 @@ function vitrine(w: XmoxWork): HTMLElement {
       h('div', { class: 'pl-t' }, `${w.n} · ${w.title.toUpperCase()}`),
       h('div', {}, dots('XCOPY', w.collection, w.year)),
       h('div', {}, w.edition),
-      h('div', {}, dots(w.acquired && `ACQUIRED ${day(w.acquired)}`, w.price && `${w.price} Ξ`)),
+      w.acquired ? h('div', {}, `ACQUIRED ${day(w.acquired)}`) : '',
       h('a', { class: 'pl-c', href: w.etherscan, target: '_blank', rel: 'noopener' }, `${contract} #${w.tokenId}`),
     ),
   )

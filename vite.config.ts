@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin, type ViteDevServer, type PreviewServer } from 'vite'
+import { defineConfig, loadEnv, type Plugin, type ViteDevServer, type PreviewServer } from 'vite'
 
 // Serves /api/* from the Vercel function files in dev and preview, so the page talks
 // to the same handlers locally as it does on Vercel.
@@ -52,7 +52,18 @@ function preloadFonts(): Plugin {
   }
 }
 
-export default defineConfig({
-  plugins: [vercelApi(), preloadFonts()],
-  build: { target: 'es2022', assetsInlineLimit: 0 },
+// The /api handlers read process.env, which Vite leaves alone. Fill it from .env.local and
+// .env.development.local (where a hand-added key is safe from `vercel env pull`), without
+// overriding anything already set in the shell. Only VITE_* names ever reach the client bundle.
+function loadServerEnv(mode: string) {
+  const env = { ...loadEnv('development', process.cwd(), ''), ...loadEnv(mode, process.cwd(), '') }
+  for (const [k, v] of Object.entries(env)) if (process.env[k] === undefined) process.env[k] = v
+}
+
+export default defineConfig(({ mode }) => {
+  loadServerEnv(mode)
+  return {
+    plugins: [vercelApi(), preloadFonts()],
+    build: { target: 'es2022', assetsInlineLimit: 0 },
+  }
 })

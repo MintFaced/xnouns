@@ -4,8 +4,9 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 
 let key = process.env.ALCHEMY_API_KEY || ''
-if (!key && existsSync('.env.local')) {
-  const m = readFileSync('.env.local', 'utf8').match(/^ALCHEMY_API_KEY\s*=\s*["']?([^"'\s]+)/m)
+for (const f of ['.env.local', '.env.development.local', '.env.production.local']) {
+  if (key || !existsSync(f)) continue
+  const m = readFileSync(f, 'utf8').match(/^ALCHEMY_API_KEY\s*=\s*["']?([^"'\s]+)/m)
   if (m) key = m[1]
 }
 const needles = ['alchemy.com/v2/']

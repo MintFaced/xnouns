@@ -5,7 +5,9 @@ import { $, api, h, reducedMotion } from './dom'
 export async function initXmox() {
   try {
     const x = await api<XmoxResponse>('/api/xmox')
-    $('vits').replaceChildren(...x.works.map(vitrine))
+    const vits = $('vits')
+    vits.style.setProperty('--n', String(Math.max(1, x.works.length)))
+    vits.replaceChildren(...x.works.map(vitrine))
     $('xmoxn').textContent = `${x.count} WORKS. NONE FOR SALE. NONE LEAVING.`
   } catch (e) {
     console.error(e)

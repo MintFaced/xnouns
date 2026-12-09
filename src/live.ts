@@ -13,13 +13,25 @@ let glitchAt = -1
 
 const nowMs = () => Date.now() + skewMs
 
-export async function refreshState(): Promise<StateResponse | null> {
+let seq = 0
+let lastFetch = 0
+let fetching = false
+
+/**
+ * Fetch /api/state. hot: the 2s, no-stale copy, for the final minutes and right before a bid or
+ * settle. Responses that arrive out of order, or from an older block, are dropped.
+ */
+export async function refreshState(opts: { hot?: boolean } = {}): Promise<StateResponse | null> {
+  const mine = ++seq
+  lastFetch = Date.now()
+  fetching = true
   try {
     const t0 = Date.now()
-    const r = await fetch(stateUrl(), { headers: { accept: 'application/json' } })
+    const r = await fetch(stateUrl(opts.hot), { headers: { accept: 'application/json' } })
     if (!r.ok) throw new Error(`state ${r.status}`)
     const s = (await r.json()) as StateResponse
     const t1 = Date.now()
+    if (st && (mine < seq || BigInt(s.block) < BigInt(st.block))) return st
     // A CDN copy can be up to s-maxage + swr old: add its Age before estimating skew.
     const age = Number(r.headers.get('age') || 0)
     const est = (s.serverTime + age) * 1000 - (t0 + t1) / 2
@@ -28,19 +40,30 @@ export async function refreshState(): Promise<StateResponse | null> {
     st = s
     render()
     if (prev && prev.auction.tokenId !== s.auction.tokenId) window.dispatchEvent(new CustomEvent('xn:newtoken', { detail: s.block }))
+    window.dispatchEvent(new CustomEvent('xn:state', { detail: s }))
     return s
   } catch (e) {
     console.error(e)
     if (!st) fillNumbers({ reserve: eth4(FALLBACK.reserve), supply: String(FALLBACK.supply), holders: String(FALLBACK.holders) })
     return null
+  } finally {
+    if (mine === seq) fetching = false
   }
 }
 
-function stateUrl() {
+function stateUrl(hot = false) {
   const u = new URL('/api/state', location.origin)
   const fx = new URLSearchParams(location.search).get('fx')
   if (fx) u.searchParams.set('fx', fx)
+  if (hot) u.searchParams.set('hot', '1')
   return u
+}
+
+/** The last 5 minutes, and the first 30s after the end (a bid mined just before endTime can still extend it). */
+function inFinalMinutes() {
+  if (!st || st.auction.settled) return false
+  const left = st.auction.endTime * 1000 - nowMs()
+  return left <= 300_000 && left > -30_000
 }
 
 export const getState = () => st
@@ -56,7 +79,7 @@ function render() {
   $('who').textContent = noBids ? '' : a.highestBidderLabel || short(a.highestBidder)
   const input = $<HTMLInputElement>('bid')
   if (input.value === '' || input.value === lastPrefill) input.value = lastPrefill = eth4Up(s.minNextBid)
-  renderPhase()
+  tickClock()
 }
 
 function renderPhase() {
@@ -72,7 +95,7 @@ function renderPhase() {
   const noBids = a.highestBidder.toLowerCase() === ZERO
   $('winner').textContent = noBids ? 'NO BIDS' : `XNOUN ${a.tokenId} → ${a.highestBidderLabel || short(a.highestBidder)}`
   $('settlebtn').hidden = !(ended && !a.settled && !s.settings.paused)
-  if (wasEnded === false && ended) void refreshState()
+  if (wasEnded === false && ended) void refreshState({ hot: true })
   wasEnded = ended
 }
 
@@ -101,13 +124,20 @@ function scheduleGlitch() {
   }, 1700 + Math.random() * 600)
 }
 
+/** Checked twice a second: a poll is due 12s after the last fetch, or 3s in the final minutes (hot). */
+function maybePoll() {
+  if (document.hidden || fetching) return
+  const hot = inFinalMinutes()
+  if (Date.now() - lastFetch >= (hot ? 3_000 : 12_000)) void refreshState({ hot })
+}
+
 export function startLive() {
   $('bidbtn').addEventListener('click', () => openMenu())
   $('settlebtn').addEventListener('click', () => openMenu())
   void refreshState()
   setInterval(tickClock, 250)
   scheduleGlitch()
-  setInterval(() => { if (!document.hidden) void refreshState() }, 12_000)
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) void refreshState() })
+  setInterval(maybePoll, 500)
+  // Coming back to the tab refreshes at once, unless a fetch has just run (one fires as the page opens).
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !fetching && Date.now() - lastFetch > 3_000) void refreshState({ hot: inFinalMinutes() }) })
 }
-

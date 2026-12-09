@@ -7,7 +7,7 @@ import { put } from '@vercel/blob'
 import { tokenAbi } from '../shared/abi.js'
 import { TOKEN } from '../shared/chain.js'
 import { kvGet, kvSet } from './redis.js'
-import { rpc, within } from './rpc.js'
+import { forkMode, rpc, within } from './rpc.js'
 
 export interface Art { image: string | null; ghost: string | null }
 interface Stored { src: Art; blob: Art | null }
@@ -83,7 +83,7 @@ export function ghostOf(u: string): string | null {
 }
 
 async function toBlob(id: string, src: Art): Promise<Art | null> {
-  if (!process.env.BLOB_READ_WRITE_TOKEN || !src.image) return null
+  if (!process.env.BLOB_READ_WRITE_TOKEN || !src.image || forkMode()) return null
   const [image, ghost] = await Promise.all([
     copy(`xnoun/${id}`, src.image),
     src.ghost ? copy(`xnoun/${id}-ghost`, src.ghost) : Promise.resolve(null),

@@ -9,13 +9,15 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "shots": "node scripts/shots.mjs",
-    "test:live": "node scripts/test-live.mjs"
+    "test:live": "node scripts/test-live.mjs",
+    "test:fork": "node scripts/fork-test.mjs"
   },
   "dependencies": {
     "@fontsource/londrina-solid": "^5.3.1",
     "@fontsource/vt323": "^5.3.1",
     "@upstash/redis": "^1.41.1",
     "@vercel/blob": "^2.9.0",
+    "@walletconnect/ethereum-provider": "^2.26.1",
     "viem": "^2.58.10"
   },
   "devDependencies": {

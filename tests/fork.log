@@ -1,0 +1,59 @@
+XNOUNS fork tests · 2026-12-09T09:49:18.718Z
+fork source: public RPC (publicnode)
+anvil fork at block 26591839, chain 1
+accounts: A 0xa11ce00000000000000000000000000000000001, B 0xb0b0000000000000000000000000000000000002 (10 Ξ each, impersonated)
+
+S0 settle the ended auction XNOUN 550 (top bid 0 Ξ)
+  PASS panel shows ENDED and SETTLE
+    term: > SIGN IN YOUR WALLET
+    term: > SENT 0x3c…fd ↗
+    term: > SETTLED. XNOUN 553 IS LIVE
+  tx 0x3c49a925…: Transfer(from=0x73924Aa28f23256D994E20803a6C63d9dd056d7d, to=0x0000000000000000000000000000000000000000, tokenId=550)
+  tx 0x3c49a925…: AuctionSettled(tokenId=550, winner=0x0000000000000000000000000000000000000000, amount=0Ξ)
+  tx 0x3c49a925…: Transfer(from=0x0000000000000000000000000000000000000000, to=0x6e420B64bb329bE84a6627c68A7BdFf825139773, tokenId=551)
+  tx 0x3c49a925…: Transfer(from=0x0000000000000000000000000000000000000000, to=0x0BC3807Ec262cB779b38D65b38158acC3bfedE10, tokenId=552)
+  tx 0x3c49a925…: Transfer(from=0x0000000000000000000000000000000000000000, to=0x73924Aa28f23256D994E20803a6C63d9dd056d7d, tokenId=553)
+  tx 0x3c49a925…: AuctionCreated(tokenId=553, startTime=1796809916, endTime=1796839204)
+  PASS panel says XNOUN 553, AuctionCreated says 553 (founder tokens minted in between)
+  PASS unbid XNOUN 550 was burned (ownerOf reverts)
+
+F1 A bids the minimum on XNOUN 553
+  panel: top NO BIDS, input prefilled 0.008 Ξ, chip ● LIVE
+    term: > SIGN IN YOUR WALLET
+    term: > SENT 0xc9…3f ↗
+    term: > IN. TOP BID 0.008 Ξ
+  tx 0xc916c0ff…: AuctionBid(tokenId=553, bidder=0xa11ce00000000000000000000000000000000001, amount=0.008Ξ, extended=false, endTime=1796839204)
+  PASS AuctionBid from A; chip shows 0xa1…01 ×
+
+F2 B bids 1 wei under the new minimum (0.0088 Ξ) from a stale panel
+  PASS contract reverts with MINIMUM_BID_NOT_MET
+  typed 0.008799999999999999 Ξ
+    term: > OUTBID. MIN NOW 0.0088 Ξ
+  PASS mapped to > OUTBID. MIN NOW …
+
+F3 B bids 60s before the end (timeBuffer 300s)
+  panel before: clock 00:00:48, chip ● LIVE
+    term: > SIGN IN YOUR WALLET
+    term: > SENT 0x39…d8 ↗
+    term: > IN. TOP BID 0.0088 Ξ
+  tx 0x39c28079…: AuctionBid(tokenId=553, bidder=0xb0b0000000000000000000000000000000000002, amount=0.0088Ξ, extended=true, endTime=1796839457)
+  PASS endTime moved from 1796839204 to 1796839457 (+253s)
+  PASS countdown follows: shows 00:04:54, chain says 293s left
+
+F4 past endTime, then settle
+  PASS panel: ENDED, "XNOUN 553 → 0xb0b0…0002", SETTLE shown
+    term: > SIGN IN YOUR WALLET
+    term: > SENT 0xce…8f ↗
+    term: > SETTLED. XNOUN 554 IS LIVE
+  tx 0xce56fb68…: Transfer(from=0x73924Aa28f23256D994E20803a6C63d9dd056d7d, to=0xb0b0000000000000000000000000000000000002, tokenId=553)
+  tx 0xce56fb68…: AuctionSettled(tokenId=553, winner=0xb0b0000000000000000000000000000000000002, amount=0.0088Ξ)
+  tx 0xce56fb68…: Transfer(from=0x0000000000000000000000000000000000000000, to=0x73924Aa28f23256D994E20803a6C63d9dd056d7d, tokenId=554)
+  tx 0xce56fb68…: AuctionCreated(tokenId=554, startTime=1796839467, endTime=1796868755)
+  PASS AuctionSettled to B
+  PASS Transfer of XNOUN 553 to B
+  PASS AuctionCreated for XNOUN 554
+  PASS panel moved to XNOUN 554
+  F4 step 3 (wall indexer against the fork, new holder appended with NEWEST · JUST SETTLED) runs in P4, when the indexer exists.
+
+  PASS no page errors
+ALL PASSED

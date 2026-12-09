@@ -3,7 +3,8 @@ import { FALLBACK } from '../shared/chain'
 import { eth4, eth4Up, short, ZERO } from '../shared/format'
 import { $, fillNumbers, reducedMotion } from './dom'
 import { renderNoun } from './noun'
-import { openMenu } from './wallet'
+import { say } from './term'
+import { ensureWallet } from './wallet'
 
 let st: StateResponse | null = null
 let skewMs = 0
@@ -68,6 +69,38 @@ function inFinalMinutes() {
 
 export const getState = () => st
 
+/** Past endTime (by the corrected clock), or already settled. */
+export const isEnded = (s: StateResponse) => nowMs() >= s.auction.endTime * 1000 || s.auction.settled
+
+/** After our own transaction: let the input take the new minimum again. */
+export function resetBidInput() {
+  $<HTMLInputElement>('bid').value = ''
+  lastPrefill = ''
+}
+
+let busy = false
+/** BID and SETTLE: connect if needed, then hand over to the transaction code (loaded on first use). */
+async function act(kind: 'bid' | 'settle') {
+  if (busy) return
+  busy = true
+  const btns = [$<HTMLButtonElement>('bidbtn'), $<HTMLButtonElement>('settlebtn')]
+  btns.forEach((b) => (b.disabled = true))
+  say('') // a new attempt starts with a clean line
+  try {
+    const s = await ensureWallet()
+    if (!s) return
+    const tx = await import('./tx')
+    if (kind === 'bid') await tx.bid(s, $<HTMLInputElement>('bid').value)
+    else await tx.settle(s)
+  } catch (e) {
+    console.error(e)
+    say('> FAILED. TRY AGAIN', { err: true })
+  } finally {
+    busy = false
+    btns.forEach((b) => (b.disabled = false))
+  }
+}
+
 function render() {
   if (!st) return
   const s = st, a = s.auction
@@ -85,7 +118,7 @@ function render() {
 function renderPhase() {
   if (!st) return
   const s = st, a = s.auction
-  const ended = nowMs() >= a.endTime * 1000 || a.settled
+  const ended = isEnded(s)
   const chip = $('chip')
   const label = s.settings.paused ? 'PAUSED' : ended ? 'ENDED' : '● LIVE'
   if (chip.textContent !== label) chip.textContent = label
@@ -132,8 +165,9 @@ function maybePoll() {
 }
 
 export function startLive() {
-  $('bidbtn').addEventListener('click', () => openMenu())
-  $('settlebtn').addEventListener('click', () => openMenu())
+  $('bidbtn').addEventListener('click', () => void act('bid'))
+  $('settlebtn').addEventListener('click', () => void act('settle'))
+  $('bid').addEventListener('keydown', (e) => { if (e.key === 'Enter') void act('bid') })
   void refreshState()
   setInterval(tickClock, 250)
   scheduleGlitch()

@@ -1,7 +1,10 @@
 // Server-side chain client. The Alchemy URL is built here and never leaves the server.
 // XN_RPC_URL overrides it for local work (a public RPC, or an anvil fork in P3). Leave it unset on Vercel.
+// XN_FORK=1 marks an anvil fork: time comes from the chain, and nothing is written to Redis or Blob.
 import { createPublicClient, http, type PublicClient } from 'viem'
 import { mainnet } from 'viem/chains'
+
+export const forkMode = () => process.env.XN_FORK === '1'
 
 let client: PublicClient | null = null
 

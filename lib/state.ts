@@ -6,17 +6,21 @@ import type { StateResponse } from '../shared/types.js'
 import { knownArt, tokenArt } from './art.js'
 import { ensName } from './ens.js'
 import { kvGet } from './redis.js'
-import { rpc, within } from './rpc.js'
+import { forkMode, rpc, within } from './rpc.js'
 
 // Multicall3's own getBlockNumber rides in the same call, so the block matches the reads.
 const MULTICALL3 = '0xcA11bde05977b3631167028862bE2a173976CA11' as const
-const mc3Abi = [{ type: 'function', name: 'getBlockNumber', stateMutability: 'view', inputs: [], outputs: [{ type: 'uint256' }] }] as const
+const mc3Abi = [
+  { type: 'function', name: 'getBlockNumber', stateMutability: 'view', inputs: [], outputs: [{ type: 'uint256' }] },
+  { type: 'function', name: 'getCurrentBlockTimestamp', stateMutability: 'view', inputs: [], outputs: [{ type: 'uint256' }] },
+] as const
 
 export async function readState(): Promise<StateResponse> {
-  const [block, auction, reserve, incPct, timeBuffer, duration, paused, supply] = await rpc().multicall({
+  const [block, blockTime, auction, reserve, incPct, timeBuffer, duration, paused, supply] = await rpc().multicall({
     allowFailure: false,
     contracts: [
       { address: MULTICALL3, abi: mc3Abi, functionName: 'getBlockNumber' },
+      { address: MULTICALL3, abi: mc3Abi, functionName: 'getCurrentBlockTimestamp' },
       { address: AUCTION, abi: auctionAbi, functionName: 'auction' },
       { address: AUCTION, abi: auctionAbi, functionName: 'reservePrice' },
       { address: AUCTION, abi: auctionAbi, functionName: 'minBidIncrement' },
@@ -35,7 +39,8 @@ export async function readState(): Promise<StateResponse> {
     holderCount(),
   ])
   return {
-    serverTime: Math.floor(Date.now() / 1000),
+    // On a fork that has been time-travelled, the chain's clock is the one the auction runs on.
+    serverTime: forkMode() ? Number(blockTime) : Math.floor(Date.now() / 1000),
     block: block.toString(),
     auction: {
       tokenId: id,

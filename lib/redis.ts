@@ -1,11 +1,13 @@
 // Upstash Redis, from whichever pair of env vars the Vercel integration created.
 // Returns null when neither is set, so every caller must cope without it.
 import { Redis } from '@upstash/redis'
+import { forkMode } from './rpc.js'
 
 let redis: Redis | null | undefined
 
 export function kv(): Redis | null {
   if (redis !== undefined) return redis
+  if (forkMode()) return (redis = null) // a fork's tokens must never reach the real cache
   const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL
   const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN
   redis = url && token ? new Redis({ url, token, automaticDeserialization: true }) : null

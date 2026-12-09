@@ -89,7 +89,7 @@ async function act(kind: 'bid' | 'settle') {
   try {
     const s = await ensureWallet()
     if (!s) return
-    const tx = await import('./tx')
+    const tx = await import('./tx/auction')
     if (kind === 'bid') await tx.bid(s, $<HTMLInputElement>('bid').value)
     else await tx.settle(s)
   } catch (e) {

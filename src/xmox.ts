@@ -59,14 +59,12 @@ function vitrine(w: XmoxWork): HTMLElement {
     ),
   )
   vit.style.setProperty('--c', w.colour)
-  if (w.rarity) vit.append(powerBar(w.rarity, w.rank))
+  if (w.rarity) vit.append(powerBar(w.rarity))
   return vit
 }
 
 /** Arcade power meter: 10 stepped segments in the work's colour, lit up to its rarity level. */
-const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'TH' : ['TH', 'ST', 'ND', 'RD'][n % 10] ?? 'TH'}`
-
-function powerBar(r: NonNullable<XmoxWork['rarity']>, rank: XmoxWork['rank']): HTMLElement {
+function powerBar(r: NonNullable<XmoxWork['rarity']>): HTMLElement {
   const segs = h('div', { class: 'segs', 'aria-hidden': 'true' })
   for (let i = 0; i < 10; i++) {
     const s = h('span', { class: i < r.level ? 'seg on' : 'seg' })
@@ -78,7 +76,6 @@ function powerBar(r: NonNullable<XmoxWork['rarity']>, rank: XmoxWork['rank']): H
     h('div', { class: 'pow-row' }, segs, h('span', { class: 'pow-lv' }, `LV ${r.level}`)),
     h('p', { class: 'pow-t' }, `RARER THAN ${r.pct}% OF XCOPY EDITIONS`),
   )
-  if (rank) bar.append(h('p', { class: 'pow-t' }, `${rank.rank === 1 ? '' : ordinal(rank.rank) + ' '}RAREST OF ${rank.of} IN ${rank.collection}`))
   chargeWhenSeen(bar)
   return bar
 }

@@ -23,7 +23,7 @@ const ENTRIES: GateEntry[] = (gate as GateEntry[]).map((e) => ({ ...e, contract:
 const CONTRACTS = [...new Set(ENTRIES.map((e) => e.contract))]
 const DEFAULT_COLOUR = '#00f0ff'
 // Bump SHAPE when the response changes; a different gate or catalogue also gets a fresh cache entry.
-const SHAPE = 3
+const SHAPE = 4
 const KEY = `xn:xmox:v${SHAPE}:${hash(JSON.stringify(gate) + catalog.snapshot + catalog.editions.length)}`
 const FRESH_MS = 3_600_000
 
@@ -45,20 +45,13 @@ export function rarity(editionSize: number, title: string): XmoxWork['rarity'] {
   return { pct, level: Math.max(1, Math.round(pct / 10)), of: others.length }
 }
 
-/** Place among its own collection's editions on xcopy.art; ties share a place, so two at 125 put 126 third. */
-export function collectionRank(editionSize: number, collection: string | null): XmoxWork['rank'] {
-  if (!collection) return null
-  const set = catalog.editions.filter((w) => w.series?.toUpperCase() === collection.toUpperCase())
-  if (set.length < 3) return null
-  return { rank: 1 + set.filter((w) => w.edition < editionSize).length, of: set.length, collection: collection.toUpperCase() }
-}
-
 let memo: { at: number; body: XmoxResponse } | null = null
 
-export async function readXmox(): Promise<XmoxResponse> {
-  if (memo && Date.now() - memo.at < FRESH_MS) return memo.body
+/** force: rebuild now (the daily cron). */
+export async function readXmox(opts: { force?: boolean } = {}): Promise<XmoxResponse> {
+  if (!opts.force && memo && Date.now() - memo.at < FRESH_MS) return memo.body
   const cached = await kvGet<{ at: number; body: XmoxResponse }>(KEY)
-  if (cached && Date.now() - cached.at < FRESH_MS) return (memo = cached).body
+  if (!opts.force && cached && Date.now() - cached.at < FRESH_MS) return (memo = cached).body
   try {
     const rec = { at: Date.now(), body: await build() }
     memo = rec
@@ -121,7 +114,6 @@ async function toWork(n: OwnedNft, g: GateEntry, id: string, arrival: Arrival | 
     price: g.price ?? null,
     colour: g.colour ?? DEFAULT_COLOUR,
     rarity: editionSize ? rarity(editionSize, title) : null,
-    rank: editionSize ? collectionRank(editionSize, g.collection ?? null) : null,
     sortKey: arrival?.at ?? acquired ?? '9999',
   }
 }

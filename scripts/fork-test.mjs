@@ -5,6 +5,8 @@
 //   F2  account B bids 1 wei under the new minimum from a stale panel: MINIMUM_BID_NOT_MET, "> OUTBID…"
 //   F3  a bid inside timeBuffer pushes endTime out, and the countdown follows
 //   F4  past endTime: ENDED + SETTLE, then settle: AuctionSettled, Transfer to the winner, AuctionCreated
+//   F4.3 the wall (started from the real Redis snapshot, read-only on a fork) appends the first-time
+//       winner last, NEWEST · JUST SETTLED, holders + 1; founder mints join their holders, never newest
 // The fork URL comes from FORK_RPC_URL, else ALCHEMY_API_KEY (env or .env files), else a public RPC. anvil gets it as the alias "mainnet" from a throwaway foundry.toml that reads it from an env var,
 // so it never appears in output or in the process list. Transcript: tests/fork.log.
 // Usage: npm run test:fork
@@ -44,8 +46,8 @@ function forkUrl() {
     key = readFileSync(f, 'utf8').match(/^ALCHEMY_API_KEY\s*=\s*["']?([^"'\s]+)/m)?.[1]
   }
   if (key && key !== 'demo') return { url: `https://eth-mainnet.g.alchemy.com/v2/${key}`, source: 'Alchemy (ALCHEMY_API_KEY)' }
-  // A fork only needs state at its starting block, and a run takes minutes, so a fast full node will do.
-  return { url: 'https://ethereum-rpc.publicnode.com', source: 'public RPC (publicnode)' }
+  // Tenderly's public gateway serves state and wide eth_getLogs, which the wall needs to catch up from its snapshot.
+  return { url: 'https://gateway.tenderly.co/public/mainnet', source: 'public RPC (Tenderly gateway)' }
 }
 
 const procs = []
@@ -148,6 +150,11 @@ async function main() {
   await page.goto(APP, { waitUntil: 'domcontentloaded' })
   await page.evaluate((a) => { window.__account = a }, A)
   await page.waitForFunction(() => document.getElementById('tid').textContent !== '', null, { timeout: 120_000 })
+  const wallAt = async () => { const b = Number(await rpc('eth_blockNumber')); return page.evaluate((x) => fetch('/api/wall?b=' + x).then((r) => r.json()), b) }
+  const newestOf = (w) => w.clusters.find((c) => c.newest)
+  const wall0 = await wallAt()
+  line(`wall (real snapshot, caught up on the fork): ${wall0.supply} XNouns, ${wall0.holders} holders, newest ${newestOf(wall0)?.label}, last settled #${wall0.settled}`)
+  let s0Events = []
 
   // S0: an ended, unsettled auction is settled first (as on mainnet today).
   let au = await readAuction()
@@ -158,6 +165,7 @@ async function main() {
     const t = await act('#settlebtn')
     const h = await sentHash()
     const ev = h ? await events(h) : []
+    s0Events = ev
     for (const e of ev) line(`  tx ${h.slice(0, 10)}…: ${e}`)
     const now = await readAuction()
     const created = ev.find((e) => e.startsWith('AuctionCreated'))?.match(/tokenId=(\d+)/)?.[1]
@@ -166,6 +174,16 @@ async function main() {
       const burned = await chain.readContract({ address: TOKEN, abi, functionName: 'ownerOf', args: [au.tokenId] }).then(() => false).catch(() => true)
       check(burned, `unbid XNOUN ${au.tokenId} was burned (ownerOf reverts)`)
     }
+  }
+
+  const wallS0 = await wallAt()
+  const founderMints = s0Events.map((e) => e.match(/^Transfer\(from=0x0{40}, to=(0x[0-9a-fA-F]{40}), tokenId=(\d+)\)/)).filter((m) => m && m[1].toLowerCase() !== AUCTION)
+  if (founderMints.length) {
+    const placed = founderMints.map(([, to, id]) => wallS0.clusters.find((c) => c.tokens.includes(id))?.address === to.toLowerCase())
+    const wereHolders = founderMints.every(([, to]) => wall0.clusters.some((c) => c.address === to.toLowerCase()))
+    check(placed.every(Boolean), `founder mints ${founderMints.map(([, , id]) => '#' + id).join(', ')} joined their holders on the wall`)
+    check(newestOf(wallS0)?.address === newestOf(wall0)?.address, `newest unchanged (${newestOf(wallS0)?.label}): a founder receiving tokens is not a newest holder${wereHolders ? '' : ' (even a first-time founder)'}`)
+    check(wallS0.holders === wall0.holders + (wereHolders ? 0 : 1), `holders ${wall0.holders} → ${wallS0.holders}`)
   }
 
   // F1: A bids the minimum.
@@ -244,7 +262,29 @@ async function main() {
   check(ev4.some((e) => e.startsWith('Transfer(') && e.toLowerCase().includes(`to=${B}`) && e.includes(`tokenId=${au3.tokenId}`)), `Transfer of XNOUN ${au3.tokenId} to B`)
   check(ev4.some((e) => e.startsWith(`AuctionCreated(tokenId=${au4.tokenId}`)), `AuctionCreated for XNOUN ${au4.tokenId}`)
   check(t === `> SETTLED. XNOUN ${au4.tokenId} IS LIVE` && au4.tokenId > au3.tokenId, `panel moved to XNOUN ${au4.tokenId}`)
-  line('  F4 step 3 (wall indexer against the fork, new holder appended with NEWEST · JUST SETTLED) runs in P4, when the indexer exists.')
+  const settledAt = Date.now()
+
+  // F4.3: the wall.
+  line('')
+  line('F4.3 the wall picks up the winner')
+  const wall4 = await wallAt()
+  const last = wall4.clusters.at(-1)
+  check(last.address === B && last.newest && last.viaAuction && last.tokens.join() === String(au3.tokenId), `B appended last: ${last.label}, tokens ${last.tokens.join(',')}, newest ${last.newest}, viaAuction ${last.viaAuction}`)
+  check(wall4.holders === wallS0.holders + 1 && wall4.supply === wallS0.supply + 1, `holders ${wallS0.holders} → ${wall4.holders}, XNouns ${wallS0.supply} → ${wall4.supply}`)
+  check(wall4.settled === String(au3.tokenId), `last settled #${wall4.settled}`)
+  // The page itself: the new tile appears ringed (the client refetches with ?b= when it sees the new XNoun).
+  const tileSel = `#tiles .tile[data-t="${au3.tokenId}"]`
+  const tileShown = await page.waitForFunction((sel) => { const t = document.querySelector(sel); return t && t.style.animation.includes('fresh') }, tileSel, { timeout: 60_000 }).then(() => true).catch(() => false)
+  check(tileShown, `tile #${au3.tokenId} ringed on the page ${((Date.now() - settledAt) / 1000).toFixed(1)}s after the settle confirmed (limit 60s)`)
+  if (tileShown) {
+    await page.locator(tileSel).scrollIntoViewIfNeeded()
+    await page.hover(tileSel)
+    const readout = await page.textContent('#readout')
+    line(`  readout: ${readout}`)
+    check(/· NEWEST · JUST SETTLED/.test(readout) && readout.includes(`HOLDER ${wall4.holders}/${wall4.holders}`), 'readout says NEWEST · JUST SETTLED')
+    const lastTiles = await page.$$eval('#tiles .tile', (t) => t.slice(-2).map((x) => x.dataset.t || 'pending #' + x.dataset.p))
+    check(lastTiles[1] === `pending #${au4.tokenId}`, `wall ends with ${lastTiles.join(', ')}`)
+  }
 
   line('')
   check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join(' | ') : ''}`)

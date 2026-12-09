@@ -30,7 +30,8 @@ function render(w: WallResponse) {
       const t = document.createElement('div')
       t.className = 'tile'
       t.style.background = bg
-      if (c.newest) { t.style.boxShadow = '0 0 0 3px #00f0ff'; t.style.animation = 'fresh 1.6s steps(1) infinite' }
+      // The newest holder's tiles ring, and so does the XNoun that just settled, wherever its holder sits.
+      if (c.newest || id === w.settled) { t.style.boxShadow = '0 0 0 3px #00f0ff'; t.style.animation = 'fresh 1.6s steps(1) infinite' }
       t.dataset.c = String(ci)
       t.dataset.t = id
       frag.append(t)

@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "shots": "node scripts/shots.mjs",
     "test:live": "node scripts/test-live.mjs",
-    "test:fork": "node scripts/fork-test.mjs"
+    "test:fork": "node scripts/fork-test.mjs",
+    "wall:build": "node scripts/wall-build.mjs",
+    "check:holders": "node scripts/check-holders.mjs"
   },
   "dependencies": {
     "@fontsource/londrina-solid": "^5.3.1",

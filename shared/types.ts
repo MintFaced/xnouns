@@ -39,6 +39,8 @@ export interface WallResponse {
   supply: number
   holders: number
   clusters: WallCluster[]
+  /** The last XNoun to leave the Auction House (rings on the wall, wherever its holder sits). */
+  settled: string | null
   updatedAt: number
   block: string
 }
@@ -70,8 +72,6 @@ export interface XmoxWork {
   colour: string
   /** pct: share of other XCOPY editions that are bigger. level: 1 to 10. of: how many it was compared with. */
   rarity: { pct: number; level: number; of: number } | null
-  /** Its place among the editions of its own collection (only for collections with 3 or more), 1 = rarest. */
-  rank: { rank: number; of: number; collection: string } | null
 }
 
 export interface XmoxResponse {

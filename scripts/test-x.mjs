@@ -1,5 +1,5 @@
-// Unit checks for the X bot: OAuth 1.0a signing (X's published example), the exact words, the
-// ENS and link guards, and log decoding. No network. The fork replay (npm run test:fork) runs the rest.
+// Unit checks for the X bot: OAuth 2.0 (PKCE, sealing, refresh, the 401 retry, against a stand-in X),
+// the exact words, the ENS and link guards, and log decoding. No network. The fork replay (npm run test:fork) runs the rest.
 // Usage: npm run test:x
 import { createServer } from 'vite'
 import { encodeAbiParameters, encodeEventTopics, parseAbi } from 'viem'
@@ -7,17 +7,57 @@ import { encodeAbiParameters, encodeEventTopics, parseAbi } from 'viem'
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' })
 const x = await vite.ssrLoadModule('/lib/xbot.ts')
 const api = await vite.ssrLoadModule('/lib/xapi.ts')
+const auth = await vite.ssrLoadModule('/lib/xauth.ts')
 let failures = 0
 const check = (ok, what) => { if (!ok) failures++; console.log(`  ${ok ? 'PASS' : 'FAIL'} ${what}`) }
 const eq = (got, want, what) => check(got === want, `${what}: ${JSON.stringify(got)}${got === want ? '' : ` (want ${JSON.stringify(want)})`}`)
 
-console.log('OAuth 1.0a')
-// The worked example from X's "Creating a signature" page.
-const header = api.oauthHeader('POST', 'https://api.twitter.com/1.1/statuses/update.json?include_entities=true', {
-  key: 'xvz1evFS4wEEPTGEFPHBog', secret: 'kAcSOqF21Fu85e7zjz7ZN2U4ZRhfV3WpwPAoE3Z7kBw',
-  token: '370773112-GmHxMAgYyLbNEtIKZeRNFsMKPR9EyMZeS9weJAEb', tokenSecret: 'LswwdoUaIvS8ltyTt5jkRh4J50vUPVVHtR2YPi5kE',
-}, { nonce: 'kYjzVBB8Y0ZFabxSWbWovY3uYSQ2pTgmZeNu2VS4cg', timestamp: '1318622958', extra: { status: 'Hello Ladies + Gentlemen, a signed OAuth request!' } })
-eq(header.match(/oauth_signature="([^"]+)"/)?.[1], encodeURIComponent('hCtSmYh+iHYCEqBWrE7C7hYmtUk='), 'signature matches X\'s example')
+console.log('OAuth 2.0')
+// RFC 7636 appendix B.
+eq(auth.pkceChallenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'), 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', 'PKCE S256 challenge (RFC 7636 example)')
+const au = new URL(auth.authorizeUrl('cid', 'https://xnouns.com', 'st', 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'))
+check(au.origin + au.pathname === 'https://x.com/i/oauth2/authorize' && au.searchParams.get('code_challenge_method') === 'S256' && au.searchParams.get('scope') === 'tweet.read tweet.write users.read media offline.access' && au.searchParams.get('redirect_uri') === 'https://xnouns.com', `authorize link asks for: ${au.searchParams.get('scope')}`)
+process.env.X_TOKEN_KEY = auth.newSealKey()
+process.env.X_CLIENT_ID = 'cid'; process.env.X_CLIENT_SECRET = 'csecret'
+const sample = { access: 'A1', refresh: 'R1', expiresAt: Date.now() + 3_600_000, scope: 'tweet.write media', user: 'xnouns_' }
+eq(JSON.stringify(auth.unseal(auth.seal(sample))), JSON.stringify(sample), 'tokens seal and unseal')
+check((() => { try { auth.unseal(auth.seal(sample), auth.newSealKey()); return false } catch { return true } })(), 'another key cannot unseal them')
+
+// Token refresh against a stand-in X.
+const realFetch = globalThis.fetch
+const calls = []
+let tokenReply = { access_token: 'A2', refresh_token: 'R2', expires_in: 7200, scope: 'tweet.write media' }
+let postReplies = []
+globalThis.fetch = async (url, init = {}) => {
+  calls.push({ url: String(url), init })
+  if (String(url).endsWith('/2/oauth2/token')) return new Response(JSON.stringify(tokenReply), { status: 200 })
+  if (String(url).endsWith('/2/tweets')) { const [status, body] = postReplies.shift() ?? [201, { data: { id: '1866000000000000001' } }]; return new Response(JSON.stringify(body), { status }) }
+  throw new Error('unexpected fetch ' + url)
+}
+const box = { sealed: auth.seal(sample), read: async () => box.sealed, write: async (v) => { box.sealed = v }, lock: async () => async () => {} }
+auth.useTokenBox(box)
+eq(await auth.accessToken(), 'A1', 'a token with an hour left is used as is')
+check(calls.length === 0, 'no call to X for it')
+box.sealed = auth.seal({ ...sample, expiresAt: Date.now() + 60_000 })
+auth.forgetMemo()
+eq(await auth.accessToken(), 'A2', 'a token a minute from expiry is refreshed')
+const tc = calls.at(-1)
+const form = new URLSearchParams(tc.init.body)
+check(tc.init.headers.authorization === 'Basic ' + Buffer.from('cid:csecret').toString('base64') && form.get('grant_type') === 'refresh_token' && form.get('refresh_token') === 'R1', 'refresh: Basic client auth, grant_type=refresh_token, the stored refresh token')
+const saved = auth.unseal(box.sealed)
+check(saved.access === 'A2' && saved.refresh === 'R2' && saved.user === 'xnouns_', 'the new access and refresh tokens are saved, sealed (X may retire R1)')
+tokenReply = { access_token: 'A3', expires_in: 7200, scope: 'tweet.write media' }
+eq(await auth.accessToken({ notThis: 'A2' }), 'A3', 'a token X refused is replaced')
+eq(auth.unseal(box.sealed).refresh, 'R2', 'a refresh with no new refresh token keeps the old one')
+calls.length = 0
+postReplies = [[401, { title: 'Unauthorized' }]]
+tokenReply = { access_token: 'A4', refresh_token: 'R4', expires_in: 7200, scope: 'tweet.write media' }
+eq(await api.createPost({ text: 'XNOUN 1 ⌐◨-◨ 0.008 Ξ TO OWN.' }), '1866000000000000001', 'a post refused with 401 refreshes once and goes through')
+check(calls.map((c) => c.url.split('/2/')[1]).join(',') === 'tweets,oauth2/token,tweets' && calls[2].init.headers.authorization === 'Bearer A4', `calls: ${calls.map((c) => c.url.split('/2/')[1]).join(' → ')}, retried with the new token`)
+postReplies = [[403, { detail: 'You are not allowed to create a Tweet with duplicate content.' }]]
+check(await api.createPost({ text: 'x' }).then(() => false, (e) => e.duplicate === true), 'a duplicate-content 403 is recognised')
+globalThis.fetch = realFetch
+auth.useTokenBox(null)
 
 console.log('words')
 const A = '0x1234567890abcdef1234567890abcdef123456ab'

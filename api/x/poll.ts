@@ -7,6 +7,7 @@
 import { timingSafeEqual } from 'node:crypto'
 import { json } from '../../lib/http.js'
 import { whoAmI } from '../../lib/xapi.js'
+import { tokenInfo } from '../../lib/xauth.js'
 import { checkUpload, dryLog, live, poll, resetMemory, store } from '../../lib/xbot.js'
 
 function authorised(request: Request): boolean {
@@ -22,9 +23,11 @@ export async function GET(request: Request): Promise<Response> {
   const q = new URL(request.url).searchParams
   try {
     if (q.get('check') === '1') {
-      const me = await whoAmI()
+      const signIn = await tokenInfo()
+      if (!signIn) return json({ error: 'no X sign-in stored: run npm run x:auth' }, 'no-store', 500)
+      const account = '@' + (await whoAmI())
       const media = await checkUpload().catch((e) => String(e))
-      return json({ account: '@' + me.username, accessLevel: me.accessLevel, media, posting: live() ? 'live' : 'dry' }, 'no-store')
+      return json({ account, scope: signIn.scope, media, posting: live() ? 'live' : 'dry' }, 'no-store')
     }
     if (q.get('reset') === '1') {
       if (store().kind !== 'memory') return json({ error: 'reset clears in-memory dry runs only' }, 'no-store', 400)

@@ -57,15 +57,27 @@ Auction House log since the fork through the scan and, separately, through signe
 It prints the would-be thread to `tests/fork.log`. `npm run test:x` covers the signing, the words and
 the guards without a network.
 
+## Signing in (OAuth 2.0)
+
+Apps made since December 2026 can't use OAuth 1.0a (X retires it for every app on 2027-03-31), so
+the bot posts with an OAuth 2.0 user token. `npm run x:auth` (lib/xauth.ts) signs @xnouns_ in once
+with PKCE, asking for scopes `tweet.read tweet.write users.read media offline.access`. An access
+token lasts about 2 hours; the bot refreshes it under the lock `xn:x:oauth:lock` and saves the new
+pair straight away, since X may retire a refresh token once it's used. If a refresh ever fails
+(revoked, or a refresh token lost), posts stop with "sign-in" errors until `npm run x:auth` runs again.
+
 ## Environment (Vercel, Production)
 
 | Name | What |
 |---|---|
-| `X_API_KEY`, `X_API_SECRET` | the X app's consumer key and secret (Sensitive) |
-| `X_ACCESS_TOKEN`, `X_ACCESS_SECRET` | @xnouns_'s access token, generated with **Read and write** permission (Sensitive) |
+| `X_CLIENT_ID`, `X_CLIENT_SECRET` | the app's OAuth 2.0 client (type: Web App, Automated App or Bot), set by `npm run x:auth` (Sensitive) |
+| `X_TOKEN_KEY` | 32 random bytes that seal the tokens; made by `npm run x:auth` and kept only in Vercel (Sensitive) |
 | `X_POSTING` | `live` to post. Unset: shadow run |
 | `X_POLL_SECRET` | the bearer secret for `/api/x/poll`; the same value is the GitHub secret `X_POLL_SECRET` (Sensitive) |
 | `ALCHEMY_WEBHOOK_SIGNING_KEY` | the webhook's signing key from the Alchemy dashboard (Sensitive) |
+
+The tokens themselves live in Redis at `xn:x:oauth`, sealed with AES-256-GCM under `X_TOKEN_KEY`, so
+the Redis credentials alone can't post.
 
 ## The Alchemy webhook
 
@@ -92,12 +104,14 @@ The handler ignores the Auction House's other events and any other network.
 
 ## Going live
 
-1. The four X keys in Vercel (Production, Sensitive). The access token must be generated after the
-   app's permission is set to Read and write, or posting fails with 403.
+1. The X app: User authentication set to Read and write, type Web App, Automated App or Bot,
+   Callback URI `https://xnouns.com`. Then `npm run x:auth` in a terminal, with the app's OAuth 2.0
+   Client ID and Client Secret; @xnouns_ approves in a private window and the address X lands on
+   is pasted back within 30 seconds.
 2. `X_POLL_SECRET` in Vercel and as a GitHub Actions secret (one value, never printed).
 3. The Alchemy webhook above; its signing key into `ALCHEMY_WEBHOOK_SIGNING_KEY`.
 4. Deploy, then the pre-flight: `GET /api/x/poll?check=1` with the bearer secret returns the account
-   the keys post as and uploads the live XNoun's art (media upload is not billed). Posts nothing.
+   the token posts as, its scopes, and uploads the live XNoun's art (media upload is not billed). Posts nothing.
    It costs one user read ($0.010).
 5. Optionally let the shadow run cover one auction and read `xn:x:dry:log`.
 6. `X_POSTING=live`, redeploy. The next event posts.

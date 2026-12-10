@@ -7,16 +7,21 @@
 //   F4  past endTime: ENDED + SETTLE, then settle: AuctionSettled, Transfer to the winner, AuctionCreated
 //   F4.3 the wall (started from the real Redis snapshot, read-only on a fork) appends the first-time
 //       winner last, NEWEST · JUST SETTLED, holders + 1; founder mints join their holders, never newest
+//   X   the X bot, dry run: X0 lets the next auction end unbid and settles it, then every Auction House
+//       log since the fork goes through the 5-minute scan (X1) and, from a clean slate, through signed
+//       Alchemy-style webhook calls (X2). Both must give the same would-be thread; a second scan (X3)
+//       and a re-delivered webhook (X4) post nothing; a bad signature is refused (X5).
 // The fork URL comes from FORK_RPC_URL, else ALCHEMY_API_KEY (env or .env files), else a public RPC. anvil gets it as the alias "mainnet" from a throwaway foundry.toml that reads it from an env var,
 // so it never appears in output or in the process list. Transcript: tests/fork.log.
 // Usage: npm run test:fork
 import { spawn } from 'node:child_process'
+import { createHmac, randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
 import { chromium } from 'playwright'
-import { createPublicClient, http, parseAbi, parseEventLogs, formatEther, parseEther, ContractFunctionRevertedError, BaseError } from 'viem'
+import { createPublicClient, http, parseAbi, parseEventLogs, formatEther, parseEther, encodeFunctionData, ContractFunctionRevertedError, BaseError } from 'viem'
 import { mainnet } from 'viem/chains'
 
 const AUCTION = '0x73924aa28f23256d994e20803a6c63d9dd056d7d', TOKEN = '0x2969eca285c9acd0b7eedebe7714c4d913700794'
@@ -25,7 +30,7 @@ const ANVIL = 'http://127.0.0.1:8545', PORT = 5180, APP = `http://localhost:${PO
 const abi = parseAbi([
   'function auction() view returns (uint256 tokenId, uint256 highestBid, address highestBidder, uint40 startTime, uint40 endTime, bool settled)',
   'function minBidIncrement() view returns (uint256)', 'function reservePrice() view returns (uint256)', 'function timeBuffer() view returns (uint256)',
-  'function createBid(uint256) payable', 'function ownerOf(uint256) view returns (address)',
+  'function createBid(uint256) payable', 'function ownerOf(uint256) view returns (address)', 'function settleCurrentAndCreateNewAuction()',
   'event AuctionBid(uint256 tokenId, address bidder, uint256 amount, bool extended, uint256 endTime)',
   'event AuctionSettled(uint256 tokenId, address winner, uint256 amount)',
   'event AuctionCreated(uint256 tokenId, uint256 startTime, uint256 endTime)',
@@ -109,8 +114,9 @@ async function main() {
   writeFileSync(join(cfg, 'foundry.toml'), '[profile.default]\n\n[rpc_endpoints]\nmainnet = "${XN_FORK_URL}"\n')
   start(anvilBin, ['--fork-url', 'mainnet', '--silent', '--port', '8545', '--block-time', '1', '--auto-impersonate', '--retries', '10', '--timeout', '60000'], { XN_FORK_URL: url }, cfg)
   await until(() => rpc('eth_chainId'), 60_000, 'anvil')
-  line(`anvil fork at block ${Number(await rpc('eth_blockNumber'))}, chain ${Number(await rpc('eth_chainId'))}`)
-  start('npx', ['vite', '--port', String(PORT), '--strictPort'], { XN_RPC_URL: ANVIL, XN_FORK: '1', ALCHEMY_API_KEY: '' })
+  const forkBlock = Number(await rpc('eth_blockNumber'))
+  line(`anvil fork at block ${forkBlock}, chain ${Number(await rpc('eth_chainId'))}`)
+  start('npx', ['vite', '--port', String(PORT), '--strictPort'], { XN_RPC_URL: ANVIL, XN_FORK: '1', ALCHEMY_API_KEY: '', X_POSTING: '', VERCEL_ENV: '', X_POLL_SECRET: X_SECRET, ALCHEMY_WEBHOOK_SIGNING_KEY: X_SIGNING })
   await until(async () => (await fetch(APP)).ok, 60_000, 'dev server')
   for (const a of [A, B]) await rpc('anvil_setBalance', [a, '0x' + parseEther('10').toString(16)])
   line(`accounts: A ${A}, B ${B} (10 Ξ each, impersonated)`)
@@ -286,10 +292,93 @@ async function main() {
     check(lastTiles[1] === `pending #${au4.tokenId}`, `wall ends with ${lastTiles.join(', ')}`)
   }
 
+  await xBot(forkBlock)
+
   line('')
   check(errors.length === 0, `no page errors${errors.length ? ': ' + errors.join(' | ') : ''}`)
   line(failures ? `${failures} FAILED` : 'ALL PASSED')
   await browser.close()
+}
+
+// ---------- the X bot, dry run ----------
+
+const X_SECRET = randomBytes(24).toString('hex'), X_SIGNING = randomBytes(24).toString('hex')
+const xPoll = (q) => fetch(`${APP}api/x/poll?${q}`, { headers: { authorization: `Bearer ${X_SECRET}` } }).then((r) => r.json())
+const xHook = (body, sig) => fetch(`${APP}api/x/webhook`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-alchemy-signature': sig ?? createHmac('sha256', X_SIGNING).update(body).digest('hex') }, body })
+
+/** What Alchemy sends for one block, shaped by the GraphQL query in docs/X-BOT.md. */
+async function alchemyPayloads(fromBlock) {
+  const logs = await rpc('eth_getLogs', [{ address: AUCTION, fromBlock: '0x' + fromBlock.toString(16), toBlock: 'latest' }])
+  const blocks = new Map()
+  for (const l of logs) {
+    const n = Number(l.blockNumber)
+    if (!blocks.has(n)) blocks.set(n, { hash: l.blockHash, number: n, logs: [] })
+    blocks.get(n).logs.push({ index: Number(l.logIndex), topics: l.topics, data: l.data, account: { address: l.address }, transaction: { hash: l.transactionHash, status: 1 } })
+  }
+  return [...blocks.values()].map((block, i) => JSON.stringify({ webhookId: 'wh_fork', id: `whevt_fork_${i}`, createdAt: new Date().toISOString(), type: 'GRAPHQL', event: { data: { block }, sequenceNumber: String(i), network: 'ETH_MAINNET' } }))
+}
+
+const posted = (steps) => steps.filter((s) => s.posted).map((s) => s.posted.text)
+
+function printThread(log) {
+  const kids = new Map()
+  for (const p of log) if (p.replyTo) kids.set(p.replyTo, p)
+  for (const root of log.filter((p) => !p.replyTo)) {
+    line('')
+    line(`  ┌ ${root.text}`)
+    line(`  │ [image ${root.image ? `${root.image.type}, ${(root.image.size / 1024).toFixed(1)} KB: ${root.image.url.replace(/\?.*/, '?…')}` : 'NONE'}]`)
+    for (let p = kids.get(root.id); p; p = kids.get(p.id)) line(`  └ ${p.text}`)
+  }
+}
+
+async function xBot(forkBlock) {
+  line('')
+  line('X the X bot, dry run (nothing goes to X)')
+  // X0: the auction F4 opened ends with no bids and is settled: the unbid XNoun is burned.
+  const au = await readAuction()
+  await travelTo(au.endTime + 5)
+  const hash = await rpc('eth_sendTransaction', [{ from: A, to: AUCTION, data: encodeFunctionData({ abi, functionName: 'settleCurrentAndCreateNewAuction' }) }])
+  await until(async () => (await rpc('eth_getTransactionReceipt', [hash]))?.status === '0x1', 60_000, 'X0 settle')
+  for (const e of await events(hash)) line(`  X0 tx ${hash.slice(0, 10)}…: ${e}`)
+
+  // X1: the fallback scan alone.
+  await xPoll('reset=1')
+  const scan = await xPoll(`from=${forkBlock + 1}`)
+  check(!scan.error && scan.mode === 'dry' && scan.store === 'memory', `X1 scan of blocks ${scan.from}-${scan.to}: ${posted(scan.steps ?? []).length} posts, ${(scan.steps ?? []).filter((s) => s.skipped).length} skipped${scan.error ? ', ERROR ' + scan.error : ''}`)
+  for (const st of scan.steps ?? []) if (st.skipped) line(`    skipped ${st.event}: ${st.skipped}`)
+
+  // X2: from a clean slate, the same blocks as webhook deliveries.
+  await xPoll('reset=1')
+  const payloads = await alchemyPayloads(forkBlock + 1)
+  const hookSteps = []
+  for (const body of payloads) {
+    const r = await xHook(body)
+    const j = await r.json()
+    if (r.status !== 200) line(`    webhook ${r.status}: ${JSON.stringify(j)}`)
+    hookSteps.push(...(j.steps ?? []))
+  }
+  const viaHook = posted(hookSteps), viaScan = posted(scan.steps ?? [])
+  check(viaHook.length > 0 && viaHook.join('\n') === viaScan.join('\n'), `X2 ${payloads.length} webhook deliveries: ${viaHook.length} posts, the same as the scan`)
+
+  // X3, X4: nothing posts twice.
+  const again = await xPoll(`from=${forkBlock + 1}`)
+  check(posted(again.steps ?? []).length === 0 && (again.steps ?? []).every((s) => s.skipped), `X3 a second scan posts nothing (${(again.steps ?? []).length} events already handled)`)
+  const redo = await (await xHook(payloads.at(-1))).json()
+  check(posted(redo.steps ?? []).length === 0, 'X4 a re-delivered webhook posts nothing')
+  check((await xHook(payloads.at(-1), 'f'.repeat(64))).status === 401, 'X5 a bad signature is refused (401)')
+
+  // The would-be thread, and what it must say.
+  const log = again.dryLog ?? []
+  line('')
+  line('  THE WOULD-BE THREAD')
+  printThread(log)
+  line('')
+  const roots = log.filter((p) => !p.replyTo)
+  check(roots.length >= 2 && roots.every((p) => /^XNOUN \d+ ⌐◨-◨ [\d.]+ Ξ TO OWN\.$/.test(p.text) && p.image?.size > 0), `${roots.length} top-level posts, each "XNOUN {id} ⌐◨-◨ {reserve} Ξ TO OWN." with the XNoun's image`)
+  check(log.some((p) => /^> [\d.]+ Ξ · \S+ · \+\d+M$/.test(p.text)), 'the F3 bid shows its extension (+{n}M)')
+  check(log.some((p) => /^> XNOUN \d+ → 0xb0…02 · [\d.]+ Ξ$/.test(p.text)), 'the settle names the winner and the price')
+  check(log.some((p) => p.text === '> NO BIDS. BURNED.'), 'the unbid XNoun: > NO BIDS. BURNED.')
+  check(log.every((p) => !/[a-z0-9-]\.(?!eth\b)[a-z]/i.test(p.text) && !/https?:|@/.test(p.text)), 'no URL, domain or mention in any post')
 }
 
 try {

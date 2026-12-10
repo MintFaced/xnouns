@@ -16,7 +16,8 @@
     "icons": "node scripts/make-icons.mjs",
     "a11y": "node scripts/a11y.mjs",
     "check:motion": "node scripts/check-motion.mjs",
-    "flash:audit": "node scripts/flash-audit.mjs"
+    "flash:audit": "node scripts/flash-audit.mjs",
+    "test:x": "node scripts/test-x.mjs"
   },
   "dependencies": {
     "@fontsource/londrina-solid": "^5.3.1",

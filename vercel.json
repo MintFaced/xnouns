@@ -12,6 +12,12 @@
     },
     "api/xmox.ts": {
       "maxDuration": 120
+    },
+    "api/x/webhook.ts": {
+      "maxDuration": 60
+    },
+    "api/x/poll.ts": {
+      "maxDuration": 120
     }
   },
   "crons": [

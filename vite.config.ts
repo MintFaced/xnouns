@@ -9,11 +9,14 @@ function vercelApi(): Plugin {
       if (!m) return next()
       try {
         const mod = await load(`/api/${m[1]}.ts`)
-        const handler = mod.GET as ((r: Request) => Response | Promise<Response>) | undefined
+        const method = req.method === 'POST' ? 'POST' : 'GET'
+        const handler = mod[method] as ((r: Request) => Response | Promise<Response>) | undefined
         if (!handler) return next()
         const headers = new Headers()
         for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v)
-        const out = await handler(new Request(`http://localhost${req.url}`, { headers }))
+        let body: string | undefined
+        if (method === 'POST') { const parts: Buffer[] = []; for await (const c of req) parts.push(c as Buffer); body = Buffer.concat(parts).toString('utf8') }
+        const out = await handler(new Request(`http://localhost${req.url}`, { method, headers, body }))
         res.statusCode = out.status
         out.headers.forEach((v, k) => res.setHeader(k, v))
         res.end(Buffer.from(await out.arrayBuffer()))

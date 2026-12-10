@@ -1,0 +1,24 @@
+# The @xnouns_ bot's fallback: every 5 minutes, ask the site to scan the Auction House's logs and
+# post anything the Alchemy webhook missed. Posting itself happens on Vercel, where the X keys are.
+# GitHub runs schedules from the default branch only, and often a few minutes late; that's fine here.
+name: x-poll
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: x-poll
+  cancel-in-progress: false
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Scan and post
+        env:
+          X_POLL_SECRET: ${{ secrets.X_POLL_SECRET }}
+        run: |
+          curl -fsS --max-time 150 --retry 2 --retry-delay 10 \
+            -H "authorization: Bearer ${X_POLL_SECRET}" \
+            https://xnouns.com/api/x/poll

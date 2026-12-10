@@ -1,71 +1,86 @@
-XNOUNS fork tests · 2026-12-09T10:18:02.108Z
+XNOUNS fork tests · 2026-12-10T04:18:10.347Z
 fork source: public RPC (Tenderly gateway)
-anvil fork at block 26591983, chain 1
+anvil fork at block 26597354, chain 1
 accounts: A 0xa11ce00000000000000000000000000000000001, B 0xb0b0000000000000000000000000000000000002 (10 Ξ each, impersonated)
-wall (real snapshot, caught up on the fork): 489 XNouns, 146 holders, newest 0xdba7…1c80, last settled #549
+wall (real snapshot, caught up on the fork): 492 XNouns, 146 holders, newest 0xdba7…1c80, last settled #553
 
-S0 settle the ended auction XNOUN 550 (top bid 0 Ξ)
-  PASS panel shows ENDED and SETTLE
+F1 A bids the minimum on XNOUN 554
+  panel: top 0.008 Ξ, input prefilled 0.0088 Ξ, chip ● LIVE
     term: > SIGN IN YOUR WALLET
-    term: > SENT 0x23…ce ↗
-    term: > SETTLED. XNOUN 553 IS LIVE
-  tx 0x23e7c362…: Transfer(from=0x73924Aa28f23256D994E20803a6C63d9dd056d7d, to=0x0000000000000000000000000000000000000000, tokenId=550)
-  tx 0x23e7c362…: AuctionSettled(tokenId=550, winner=0x0000000000000000000000000000000000000000, amount=0Ξ)
-  tx 0x23e7c362…: Transfer(from=0x0000000000000000000000000000000000000000, to=0x6e420B64bb329bE84a6627c68A7BdFf825139773, tokenId=551)
-  tx 0x23e7c362…: Transfer(from=0x0000000000000000000000000000000000000000, to=0x0BC3807Ec262cB779b38D65b38158acC3bfedE10, tokenId=552)
-  tx 0x23e7c362…: Transfer(from=0x0000000000000000000000000000000000000000, to=0x73924Aa28f23256D994E20803a6C63d9dd056d7d, tokenId=553)
-  tx 0x23e7c362…: AuctionCreated(tokenId=553, startTime=1796811499, endTime=1796840787)
-  PASS panel says XNOUN 553, AuctionCreated says 553 (founder tokens minted in between)
-  PASS unbid XNOUN 550 was burned (ownerOf reverts)
-  PASS founder mints #551, #552 joined their holders on the wall
-  PASS newest unchanged (0xdba7…1c80): a founder receiving tokens is not a newest holder
-  PASS holders 146 → 146
-
-F1 A bids the minimum on XNOUN 553
-  panel: top NO BIDS, input prefilled 0.008 Ξ, chip ● LIVE
-    term: > SIGN IN YOUR WALLET
-    term: > SENT 0xc9…3f ↗
-    term: > IN. TOP BID 0.008 Ξ
-  tx 0xc916c0ff…: AuctionBid(tokenId=553, bidder=0xa11ce00000000000000000000000000000000001, amount=0.008Ξ, extended=false, endTime=1796840787)
+    term: > SENT 0xd3…91 ↗
+    term: > IN. TOP BID 0.0088 Ξ
+  tx 0xd3a4862b…: AuctionBid(tokenId=554, bidder=0xa11ce00000000000000000000000000000000001, amount=0.0088Ξ, extended=false, endTime=1796902903)
   PASS AuctionBid from A; chip shows 0xa1…01 ×
 
-F2 B bids 1 wei under the new minimum (0.0088 Ξ) from a stale panel
+F2 B bids 1 wei under the new minimum (0.00968 Ξ) from a stale panel
   PASS contract reverts with MINIMUM_BID_NOT_MET
-  typed 0.008799999999999999 Ξ
-    term: > OUTBID. MIN NOW 0.0088 Ξ
+  typed 0.009679999999999999 Ξ
+    term: > OUTBID. MIN NOW 0.0097 Ξ
   PASS mapped to > OUTBID. MIN NOW …
 
 F3 B bids 60s before the end (timeBuffer 300s)
   panel before: clock 00:00:48, chip ● LIVE
     term: > SIGN IN YOUR WALLET
-    term: > SENT 0x39…d8 ↗
-    term: > IN. TOP BID 0.0088 Ξ
-  tx 0x39c28079…: AuctionBid(tokenId=553, bidder=0xb0b0000000000000000000000000000000000002, amount=0.0088Ξ, extended=true, endTime=1796841040)
-  PASS endTime moved from 1796840787 to 1796841040 (+253s)
+    term: > SENT 0x1d…a5 ↗
+    term: > IN. TOP BID 0.0096 Ξ
+  tx 0x1d00353d…: AuctionBid(tokenId=554, bidder=0xb0b0000000000000000000000000000000000002, amount=0.00968Ξ, extended=true, endTime=1796903156)
+  PASS endTime moved from 1796902903 to 1796903156 (+253s)
   PASS countdown follows: shows 00:04:53, chain says 292s left
 
 F4 past endTime, then settle
-  PASS panel: ENDED, "XNOUN 553 → 0xb0b0…0002", SETTLE shown
+  PASS panel: ENDED, "XNOUN 554 → 0xb0b0…0002", SETTLE shown
     term: > SIGN IN YOUR WALLET
-    term: > SENT 0xce…8f ↗
-    term: > SETTLED. XNOUN 554 IS LIVE
-  tx 0xce56fb68…: Transfer(from=0x73924Aa28f23256D994E20803a6C63d9dd056d7d, to=0xb0b0000000000000000000000000000000000002, tokenId=553)
-  tx 0xce56fb68…: AuctionSettled(tokenId=553, winner=0xb0b0000000000000000000000000000000000002, amount=0.0088Ξ)
-  tx 0xce56fb68…: Transfer(from=0x0000000000000000000000000000000000000000, to=0x73924Aa28f23256D994E20803a6C63d9dd056d7d, tokenId=554)
-  tx 0xce56fb68…: AuctionCreated(tokenId=554, startTime=1796841051, endTime=1796870339)
+    term: > SENT 0x11…c6 ↗
+    term: > SETTLED. XNOUN 555 IS LIVE
+  tx 0x1148797d…: Transfer(from=0x73924Aa28f23256D994E20803a6C63d9dd056d7d, to=0xb0b0000000000000000000000000000000000002, tokenId=554)
+  tx 0x1148797d…: AuctionSettled(tokenId=554, winner=0xb0b0000000000000000000000000000000000002, amount=0.00968Ξ)
+  tx 0x1148797d…: Transfer(from=0x0000000000000000000000000000000000000000, to=0x73924Aa28f23256D994E20803a6C63d9dd056d7d, tokenId=555)
+  tx 0x1148797d…: AuctionCreated(tokenId=555, startTime=1796903172, endTime=1796932460)
   PASS AuctionSettled to B
-  PASS Transfer of XNOUN 553 to B
-  PASS AuctionCreated for XNOUN 554
-  PASS panel moved to XNOUN 554
+  PASS Transfer of XNOUN 554 to B
+  PASS AuctionCreated for XNOUN 555
+  PASS panel moved to XNOUN 555
 
 F4.3 the wall picks up the winner
-  PASS B appended last: 0xb0b0…0002, tokens 553, newest true, viaAuction true
-  PASS holders 146 → 147, XNouns 491 → 492
-  PASS last settled #553
-  PASS tile #553 ringed on the page 0.0s after the settle confirmed (limit 60s)
-  readout: > HOLDER 147/147 · 0xb0b0…0002 · 1 XNOUN · NEWEST · JUST SETTLED#553 ↗
+  PASS B appended last: 0xb0b0…0002, tokens 554, newest true, viaAuction true
+  PASS holders 146 → 147, XNouns 492 → 493
+  PASS last settled #554
+  PASS tile #554 ringed on the page 1.0s after the settle confirmed (limit 60s)
+  readout: > HOLDER 147/147 · 0xb0b0…0002 · 1 XNOUN · NEWEST · JUST SETTLED#554 ↗
   PASS readout says NEWEST · JUST SETTLED
-  PASS wall ends with 553, pending #554
+  PASS wall ends with 554, pending #555
+
+X the X bot, dry run (nothing goes to X)
+  X0 tx 0x705249a0…: Transfer(from=0x73924Aa28f23256D994E20803a6C63d9dd056d7d, to=0x0000000000000000000000000000000000000000, tokenId=555)
+  X0 tx 0x705249a0…: AuctionSettled(tokenId=555, winner=0x0000000000000000000000000000000000000000, amount=0Ξ)
+  X0 tx 0x705249a0…: Transfer(from=0x0000000000000000000000000000000000000000, to=0x73924Aa28f23256D994E20803a6C63d9dd056d7d, tokenId=556)
+  X0 tx 0x705249a0…: AuctionCreated(tokenId=556, startTime=1796932467, endTime=1796961755)
+  PASS X1 scan of blocks 26597355-26597645: 7 posts, 0 skipped
+  PASS X2 4 webhook deliveries: 7 posts, the same as the scan
+  PASS X3 a second scan posts nothing (6 events already handled)
+  PASS X4 a re-delivered webhook posts nothing
+  PASS X5 a bad signature is refused (401)
+
+  THE WOULD-BE THREAD
+
+  ┌ XNOUN 554 ⌐◨-◨ 0.008 Ξ TO OWN.
+  │ [image image/webp, 10.3 KB: https://jwtuinek0i3jbggf.public.blob.vercel-storage.com/xnoun/554.webp]
+  └ > 0.0088 Ξ · 0xa1…01
+  └ > 0.00968 Ξ · 0xb0…02 · +4M
+  └ > XNOUN 554 → 0xb0…02 · 0.00968 Ξ
+
+  ┌ XNOUN 555 ⌐◨-◨ 0.008 Ξ TO OWN.
+  │ [image image/webp, 18.9 KB: https://nouns.build/api/renderer/stack-images?…]
+  └ > NO BIDS. BURNED.
+
+  ┌ XNOUN 556 ⌐◨-◨ 0.008 Ξ TO OWN.
+  │ [image image/webp, 9.9 KB: https://nouns.build/api/renderer/stack-images?…]
+
+  PASS 3 top-level posts, each "XNOUN {id} ⌐◨-◨ {reserve} Ξ TO OWN." with the XNoun's image
+  PASS the F3 bid shows its extension (+{n}M)
+  PASS the settle names the winner and the price
+  PASS the unbid XNoun: > NO BIDS. BURNED.
+  PASS no URL, domain or mention in any post
 
   PASS no page errors
 ALL PASSED

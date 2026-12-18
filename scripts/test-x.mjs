@@ -87,6 +87,56 @@ check(ev?.name === 'AuctionBid' && ev.tokenId === 554n && ev.bidder === A && ev.
 check(x.decodeLog({ ...bidLog, address: '0x0000000000000000000000000000000000000001' }) === null, 'another contract\'s log is ignored')
 check(x.decodeLog({ ...bidLog, topics: encodeEventTopics({ abi, eventName: 'Paused' }), data: encodeAbiParameters([{ type: 'address' }], [A]) }) === null, 'other Auction House events are ignored')
 
+console.log('fallback scan')
+// A stand-in RPC with Alchemy's free-tier rule: eth_getLogs answers 10 blocks at a time and says so,
+// and one call is rate limited. No network.
+const { createServer: httpServer } = await import('node:http')
+const http = await vite.ssrLoadModule('/lib/http.ts')
+const rpcCalls = []
+let limitOnce = true
+const stand = httpServer((req, res) => {
+  let raw = ''
+  req.on('data', (c) => { raw += c })
+  req.on('end', () => {
+    const one = (q) => {
+      if (q.method === 'eth_chainId') return { jsonrpc: '2.0', id: q.id, result: '0x1' }
+      if (q.method !== 'eth_getLogs') return { jsonrpc: '2.0', id: q.id, error: { code: -32601, message: 'no ' + q.method } }
+      const f = BigInt(q.params[0].fromBlock), t = BigInt(q.params[0].toBlock)
+      rpcCalls.push([f, t])
+      if (t - f + 1n > 10n) return { jsonrpc: '2.0', id: q.id, error: { code: -32600, message: `Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range. Based on your parameters, this block range should work: [0x${f.toString(16)}, 0x${(f + 9n).toString(16)}]. Upgrade to PAYG for expanded block range.` } }
+      const logs = f <= 105n && 105n <= t ? [{ address: bidLog.address, data: bidLog.data, topics: bidLog.topics, blockNumber: '0x69', blockHash: '0x' + '11'.repeat(32), transactionHash: '0x' + 'ab'.repeat(32), transactionIndex: '0x0', logIndex: '0x7', removed: false }] : []
+      return { jsonrpc: '2.0', id: q.id, result: logs }
+    }
+    const q = JSON.parse(raw)
+    const first = Array.isArray(q) ? q[0] : q
+    if (first.method === 'eth_getLogs' && limitOnce && rpcCalls.length === 2) {
+      limitOnce = false
+      res.writeHead(429, { 'content-type': 'application/json' })
+      return res.end(JSON.stringify({ jsonrpc: '2.0', id: first.id, error: { code: 429, message: 'Your app has exceeded its compute units per second capacity.' } }))
+    }
+    const out = Array.isArray(q) ? q.map(one) : one(q)
+    res.writeHead(200, { 'content-type': 'application/json' })
+    res.end(JSON.stringify(out))
+  })
+})
+await new Promise((r) => stand.listen(0, '127.0.0.1', r))
+process.env.XN_RPC_URL = `http://127.0.0.1:${stand.address().port}/v2/AbCdEfGhIjKlMnOpQrSt`
+x.resetScanSpan()
+const found = await x.scan(100n, 139n, { backoffMs: 10 })
+const okRanges = rpcCalls.filter(([f, t]) => t - f + 1n <= 10n)
+check(found.length === 1 && found[0].name === 'AuctionBid' && found[0].tokenId === 554n, `found the bid in blocks 100-139 (${found.length} event)`)
+check(rpcCalls[0][1] - rpcCalls[0][0] + 1n === 40n && okRanges.every(([f, t]) => t - f + 1n === 10n), `dropped from 40 blocks to the 10 the provider allows (${rpcCalls.length} calls)`)
+check(!limitOnce && okRanges.length === 4 && new Set(okRanges.map(([f]) => f)).size === 4, 'a rate-limited chunk waited and went again, nothing skipped')
+rpcCalls.length = 0
+await x.scan(140n, 169n, { backoffMs: 10 })
+check(rpcCalls.length === 3 && rpcCalls.every(([f, t]) => t - f + 1n === 10n), `the next scan starts at 10 blocks (${rpcCalls.length} calls, none refused)`)
+eq(String(x.spanHint('Under the Free tier plan, you can make eth_getLogs requests with up to a 10 block range.')), '10', 'range read from "up to a 10 block range"')
+eq(x.spanHint('query returned more than 10000 results'), null, 'no range in a result-count refusal: halve instead')
+stand.close()
+const leaked = 'Status: 400\nURL: https://eth-mainnet.g.alchemy.com/v2/AbCdEfGhIjKlMnOpQrSt\nRequest body: {}'
+check(!http.redact(leaked).includes('AbCdEfGhIjKlMnOpQrSt') && http.redact(leaked).includes('/v2/[key]'), `an RPC key is redacted: ${JSON.stringify(http.redact(leaked).split('\n')[1])}`)
+eq(http.redact('https://api.example.com/x?apikey=SECRET123&y=1'), 'https://api.example.com/x?apikey=[key]&y=1', 'an apikey query is redacted')
+
 console.log(failures ? `${failures} FAILED` : 'ALL PASSED')
 await vite.close()
 process.exit(failures ? 1 : 0)

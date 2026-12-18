@@ -5,7 +5,7 @@
 //   ?check=1       pre-flight: which account the keys post as, and an upload of the live XNoun's art (posts nothing)
 //   ?reset=1       clears a dry run's in-memory state (fork replay only)
 import { timingSafeEqual } from 'node:crypto'
-import { json } from '../../lib/http.js'
+import { json, redact } from '../../lib/http.js'
 import { whoAmI } from '../../lib/xapi.js'
 import { tokenInfo } from '../../lib/xauth.js'
 import { checkUpload, dryLog, live, poll, resetMemory, store } from '../../lib/xbot.js'
@@ -36,10 +36,11 @@ export async function GET(request: Request): Promise<Response> {
     }
     const from = q.get('from')
     const report = await poll(from && /^\d+$/.test(from) ? { from: BigInt(from) } : {})
-    const body = store().kind === 'memory' ? { ...report, dryLog: dryLog() } : report
+    const safe = report.error ? { ...report, error: redact(report.error) } : report
+    const body = store().kind === 'memory' ? { ...safe, dryLog: dryLog() } : safe
     return json(body, 'no-store', report.error ? 500 : 200)
   } catch (e) {
     console.error('x poll', e)
-    return json({ error: String(e) }, 'no-store', 500)
+    return json({ error: redact(String(e)) }, 'no-store', 500)
   }
 }

@@ -326,23 +326,50 @@ const CURSOR = 'cursor'
 /** Further behind than this (about 12h), the scan skips ahead rather than post stale news. */
 const MAX_BEHIND = 3_600
 
-/** Auction House events in [from, to], in chunks: 2,000 blocks to start, halved on a range error. */
-export async function scan(from: bigint, to: bigint): Promise<AuctionEvent[]> {
+/**
+ * Auction House events in [from, to], in chunks. The first chunk is 2,000 blocks; when the provider
+ * refuses a range it usually says what would work (Alchemy's free tier: "up to a 10 block range ...
+ * this block range should work: [0x.., 0x..]"), so the scan drops to that, or halves when it doesn't
+ * say. The span it ends on is kept for the next scan in this instance. A rate limit waits and tries
+ * the same chunk again rather than shrinking it.
+ */
+let learnedSpan = 2_000n
+export async function scan(from: bigint, to: bigint, opts: { backoffMs?: number } = {}): Promise<AuctionEvent[]> {
   const out: AuctionEvent[] = []
-  let span = 2_000n
+  let span = learnedSpan
+  let waits = 0
   for (let a = from; a <= to;) {
     const b = a + span - 1n < to ? a + span - 1n : to
     try {
       const logs = await rpc().getLogs({ address: AUCTION, events: BOT_EVENTS, fromBlock: a, toBlock: b, strict: true })
       for (const l of logs) { const ev = fromViemLog(l as unknown as Log); if (ev) out.push(ev) }
       a = b + 1n
+      waits = 0
     } catch (e) {
-      if (span <= 50n) throw e
+      const said = String(e)
+      if (rateLimited(said) && waits < 5) { waits++; await new Promise((r) => setTimeout(r, (opts.backoffMs ?? 1_000) * waits)); continue }
+      const hint = spanHint(said)
+      if (hint && hint < span) { span = hint; continue }
+      if (span <= 1n) throw e
       span /= 2n
     }
   }
+  learnedSpan = span
   return out
 }
+
+/** The block range a provider says it will answer, from its refusal. */
+export function spanHint(said: string): bigint | null {
+  const range = /range should work: \[(0x[0-9a-f]+),\s*(0x[0-9a-f]+)\]/i.exec(said)
+  if (range) { const n = BigInt(range[2]) - BigInt(range[1]) + 1n; return n > 0n ? n : null }
+  const upTo = /up to an? (\d+)[ -]block range/i.exec(said)
+  return upTo ? BigInt(upTo[1]) : null
+}
+
+const rateLimited = (said: string) => /\b429\b|rate limit|too many requests|exceeded its compute units/i.test(said)
+
+/** Tests only. */
+export const resetScanSpan = () => { learnedSpan = 2_000n }
 
 export interface PollReport extends Partial<RunReport> { from?: string; to?: string; initialised?: string; skippedAhead?: string; busy?: boolean }
 

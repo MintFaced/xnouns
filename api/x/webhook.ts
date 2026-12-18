@@ -3,7 +3,7 @@
 // ALCHEMY_WEBHOOK_SIGNING_KEY. A 503 (the bot is busy past 25s, or a post failed) makes Alchemy
 // retry; the 5-minute scan would catch it anyway.
 import { createHmac, timingSafeEqual } from 'node:crypto'
-import { json } from '../../lib/http.js'
+import { json, redact } from '../../lib/http.js'
 import { decodeLog, fromWebhook, type AuctionEvent } from '../../lib/xbot.js'
 
 interface AlchemyLog { index: number; topics: string[]; data: string; account?: { address: string }; transaction: { hash: string } }
@@ -33,9 +33,9 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const r = await fromWebhook(events)
     if ('busy' in r) return json(r, 'no-store', 503)
-    return json(r, 'no-store', r.error ? 503 : 200)
+    return json(r.error ? { ...r, error: redact(r.error) } : r, 'no-store', r.error ? 503 : 200)
   } catch (e) {
     console.error('x webhook', e)
-    return json({ error: String(e) }, 'no-store', 503)
+    return json({ error: redact(String(e)) }, 'no-store', 503)
   }
 }

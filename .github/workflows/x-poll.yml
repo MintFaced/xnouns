@@ -19,6 +19,10 @@ jobs:
         env:
           X_POLL_SECRET: ${{ secrets.X_POLL_SECRET }}
         run: |
-          curl -fsS --max-time 150 --retry 2 --retry-delay 10 \
+          # --fail-with-body: a failing run shows the error, not just "exit 22". The answer is already
+          # redacted by the site; sed is a second guard, since this repo's Actions logs are public.
+          set -o pipefail
+          curl -sS --fail-with-body --max-time 150 --retry 2 --retry-delay 10 \
             -H "authorization: Bearer ${X_POLL_SECRET}" \
-            https://xnouns.com/api/x/poll
+            https://xnouns.com/api/x/poll | sed -E 's#(/v[0-9]/)[A-Za-z0-9_-]{12,}#\1[key]#g'
+          echo

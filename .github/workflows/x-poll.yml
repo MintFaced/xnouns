@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
+    inputs:
+      check:
+        description: 'Pre-flight only: which X account the keys post as, and a test media upload. Posts nothing.'
+        type: boolean
+        default: false
 permissions: {}
 concurrency:
   group: x-poll
@@ -18,11 +23,15 @@ jobs:
       - name: Scan and post
         env:
           X_POLL_SECRET: ${{ secrets.X_POLL_SECRET }}
+          # Empty on the schedule, so the schedule always runs the plain poll.
+          CHECK: ${{ inputs.check }}
         run: |
           # --fail-with-body: a failing run shows the error, not just "exit 22". The answer is already
           # redacted by the site; sed is a second guard, since this repo's Actions logs are public.
           set -o pipefail
+          url=https://xnouns.com/api/x/poll
+          if [ "$CHECK" = "true" ]; then url="$url?check=1"; fi
           curl -sS --fail-with-body --max-time 150 --retry 2 --retry-delay 10 \
             -H "authorization: Bearer ${X_POLL_SECRET}" \
-            https://xnouns.com/api/x/poll | sed -E 's#(/v[0-9]/)[A-Za-z0-9_-]{12,}#\1[key]#g'
+            "$url" | sed -E 's#(/v[0-9]/)[A-Za-z0-9_-]{12,}#\1[key]#g'
           echo

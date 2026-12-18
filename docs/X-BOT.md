@@ -112,8 +112,9 @@ The handler ignores the Auction House's other events and any other network.
 3. The Alchemy webhook above; its signing key into `ALCHEMY_WEBHOOK_SIGNING_KEY`.
 4. Deploy, then the pre-flight: `GET /api/x/poll?check=1` with the bearer secret returns the account
    the token posts as, its scopes, and uploads the live XNoun's art (media upload is not billed). Posts nothing.
-   It costs one user read ($0.010).
+   It costs one user read ($0.010). The secret lives in GitHub Actions, so run it from there:
+   `gh workflow run x-poll.yml --ref main -f check=true`, then `gh run watch`.
 5. Optionally let the shadow run cover one auction and read `xn:x:dry:log`.
-6. `X_POSTING=live`, redeploy. The next event posts.
+6. `X_POSTING=live`, redeploy. The next event posts. Rollback: remove `X_POSTING`, redeploy.
 
 Costs: one post per auction plus one per bid plus the settle, at $0.015 each.
